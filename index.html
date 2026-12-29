@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Blade Dash — Astral Rift</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -139,16 +139,16 @@
     </div>
 
     <!-- Touch Controls (coarse pointer / mobile only) -->
-    <div id="touchControls" class="touch-controls hidden" aria-hidden="true">
+    <div id="touchControls" class="touch-controls hidden" role="group" aria-label="Touch controls" aria-hidden="true">
       <div class="touch-left">
-        <button id="touchLeft" class="touch-btn" type="button">◀</button>
-        <button id="touchRight" class="touch-btn" type="button">▶</button>
+        <button id="touchLeft" class="touch-btn" type="button" aria-label="Move left" title="Move left">◀</button>
+        <button id="touchRight" class="touch-btn" type="button" aria-label="Move right" title="Move right">▶</button>
       </div>
       <div class="touch-right">
-        <button id="touchNova" class="touch-btn touch-accent" type="button">Q</button>
-        <button id="touchDash" class="touch-btn touch-cyan" type="button">DASH</button>
-        <button id="touchSlash" class="touch-btn touch-purple" type="button">HIT</button>
-        <button id="touchJump" class="touch-btn" type="button">▲</button>
+        <button id="touchNova" class="touch-btn touch-accent" type="button" aria-label="Rift Nova" title="Rift Nova">Q</button>
+        <button id="touchDash" class="touch-btn touch-cyan" type="button" aria-label="Dash" title="Dash">DASH</button>
+        <button id="touchSlash" class="touch-btn touch-purple" type="button" aria-label="Attack" title="Attack">HIT</button>
+        <button id="touchJump" class="touch-btn" type="button" aria-label="Jump" title="Jump">▲</button>
       </div>
     </div>
 

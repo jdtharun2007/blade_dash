@@ -1078,6 +1078,7 @@
 
     bindEvents() {
       window.addEventListener("resize", () => this.resize());
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", () => this.resize());
 
       window.addEventListener("keydown", (e) => {
         const k = e.key.toLowerCase();
@@ -1184,6 +1185,8 @@
       });
       window.addEventListener("blur", () => {
         this.keys.clear();
+        this.touch.left = false;
+        this.touch.right = false;
         if (this.state === "playing") this.setPaused(true);
       });
 
@@ -1195,20 +1198,44 @@
       });
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
-      // Touch buttons
+      // On-screen controls
       const bindHold = (id, key) => {
         const el = $(id);
         if (!el) return;
-        el.addEventListener("touchstart", (e) => { e.preventDefault(); this.sfx.unlock(); this.touch[key] = true; }, { passive: false });
-        el.addEventListener("touchend", (e) => { e.preventDefault(); this.touch[key] = false; }, { passive: false });
-        el.addEventListener("touchcancel", () => { this.touch[key] = false; });
+        el.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          if (this.state !== "playing") return;
+          this.sfx.unlock();
+          this.touch[key] = true;
+          el.setPointerCapture(e.pointerId);
+        });
+        const release = (e) => {
+          if (e.cancelable) e.preventDefault();
+          this.touch[key] = false;
+          if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+        };
+        el.addEventListener("pointerup", release);
+        el.addEventListener("pointercancel", release);
+        el.addEventListener("lostpointercapture", () => { this.touch[key] = false; });
       };
       bindHold("touchLeft", "left");
       bindHold("touchRight", "right");
       const bindTap = (id, fn) => {
         const el = $(id);
         if (!el) return;
-        el.addEventListener("touchstart", (e) => { e.preventDefault(); this.sfx.unlock(); if (this.state === "playing") fn(); }, { passive: false });
+        el.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          if (this.state !== "playing") return;
+          this.sfx.unlock();
+          fn();
+        });
+        el.addEventListener("click", (e) => {
+          if (e.detail !== 0 || this.state !== "playing") return;
+          this.sfx.unlock();
+          fn();
+        });
       };
       bindTap("touchJump", () => { this.jumpBuf = 0.14; });
       bindTap("touchSlash", () => { this.slashBuf = 0.14; });
@@ -1294,7 +1321,7 @@
       ui.gameOverScreen.classList.add("hidden");
       ui.victoryScreen.classList.add("hidden");
       ui.bossHud.classList.add("hidden");
-      ui.touchControls.classList.add("hidden");
+      this.setTouchControlsVisible(false);
       ui.hud.classList.add("hidden");
       ui.banner.classList.add("hidden");
       ui.zoneBossPin.classList.remove("active");
@@ -1317,8 +1344,10 @@
 
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = window.innerWidth;
-      const ch = window.innerHeight;
+      const viewport = window.visualViewport;
+      const useVisualViewport = viewport && Math.abs(viewport.scale - 1) < 0.01;
+      const cw = useVisualViewport ? viewport.width : window.innerWidth;
+      const ch = useVisualViewport ? viewport.height : window.innerHeight;
       canvas.width = Math.floor(cw * dpr);
       canvas.height = Math.floor(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1347,7 +1376,7 @@
       ui.victoryScreen.classList.add("hidden");
       ui.bossHud.classList.add("hidden");
       ui.hud.classList.remove("hidden");
-      ui.touchControls.classList.remove("hidden");
+      this.setTouchControlsVisible(true);
       ui.zoneBossPin.classList.remove("active");
       this.showBanner("ZONE I", ZONES[0].name, "SLASH · DASH TO RESET · Q FOR NOVA");
       this.updateHUD();
@@ -1356,6 +1385,7 @@
     setPaused(paused) {
       this.state = paused ? "paused" : "playing";
       ui.pauseScreen.classList.toggle("hidden", !paused);
+      this.setTouchControlsVisible(!paused);
       if (paused) this.freezeRunClock();
       this.keys.clear();
       if (!paused && this.pendingBossCompletion) {
@@ -1365,6 +1395,15 @@
       }
       if (!paused) this.resumeRunClock();
       $(paused ? "resumeBtn" : "pauseBtn").focus();
+    }
+
+    setTouchControlsVisible(visible) {
+      ui.touchControls.classList.toggle("hidden", !visible);
+      ui.touchControls.setAttribute("aria-hidden", String(!visible));
+      if (!visible) {
+        this.touch.left = false;
+        this.touch.right = false;
+      }
     }
 
     getRunElapsedMs() {
@@ -1410,6 +1449,7 @@
       }
       this.syncTitleMeta();
       ui.bossHud.classList.add("hidden");
+      this.setTouchControlsVisible(false);
       ui.levelCompleteScreen.classList.add("hidden");
       ui.newBestTag.classList.toggle("hidden", !isNew);
       ui.finalScore.textContent = this.score.toLocaleString();
@@ -1441,7 +1481,7 @@
       ui.victoryTime.textContent = this.formatDuration(this.getRunElapsedMs());
       ui.bossHud.classList.add("hidden");
       ui.hud.classList.add("hidden");
-      ui.touchControls.classList.add("hidden");
+      this.setTouchControlsVisible(false);
       ui.levelCompleteScreen.classList.add("hidden");
       ui.victoryScreen.classList.remove("hidden");
       $("victoryRetryBtn").focus();
@@ -1450,6 +1490,7 @@
     showLevelComplete() {
       this.freezeRunClock();
       this.state = "levelcomplete";
+      this.setTouchControlsVisible(false);
       ui.levelCompleteTitle.textContent = `LEVEL ${toRoman(this.zone)} COMPLETE`;
       ui.levelCompleteScore.textContent = this.score.toLocaleString();
       ui.levelCompleteKills.textContent = String(this.kills);
@@ -1487,6 +1528,7 @@
     openRelics() {
       this.freezeRunClock();
       this.state = "relic";
+      this.setTouchControlsVisible(false);
       ui.levelCompleteScreen.classList.add("hidden");
       const pool = [...RELICS];
       this.relicChoices = [];
@@ -1532,6 +1574,7 @@
       this.state = "playing";
       this.zoneStartElapsedMs = this.getRunElapsedMs();
       this.resumeRunClock();
+      this.setTouchControlsVisible(true);
       const zDef = ZONES[(this.zone - 1) % ZONES.length];
       this.generateAhead(this.player.x + 2000);
       this.showBanner(`ZONE ${toRoman(this.zone)}`, zDef.name, `RELIC CLAIMED: ${r.name.toUpperCase()}`);
