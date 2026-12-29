@@ -993,6 +993,39 @@ input:focus-visible {
   padding: 36px 32px 30px;
 }
 
+#pauseScreen {
+  overflow-y: auto;
+}
+
+.pause-card {
+  padding-top: 30px;
+  padding-bottom: 26px;
+}
+
+.pause-card .modal-title {
+  margin-bottom: 12px;
+}
+
+.pause-actions {
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.pause-actions button {
+  width: min(100%, 270px);
+}
+
+.pause-actions .pause-home-btn {
+  color: var(--text-soft);
+  border-color: rgba(103, 243, 255, 0.3);
+}
+
+.pause-actions .pause-home-btn:hover,
+.pause-actions .pause-home-btn:focus-visible {
+  color: #fff;
+  border-color: var(--cyan);
+}
+
 .relic-card {
   max-width: 740px;
   padding: 34px 30px 28px;
@@ -1733,6 +1766,10 @@ kbd {
     padding: 24px 16px 20px;
   }
 
+  .pause-card {
+    padding: 28px 18px 22px;
+  }
+
   .instructions-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1762,6 +1799,19 @@ kbd {
     margin: auto;
     padding-top: 28px;
     row-gap: 18px;
+  }
+}
+
+@media (max-height: 680px) {
+  #pauseScreen {
+    overflow-y: auto;
+    align-items: flex-start;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .pause-card {
+    margin: auto;
   }
 }
 

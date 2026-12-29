@@ -598,6 +598,7 @@
       this.sfx = new SoundFX();
       this.state = "title"; // title | playing | paused | relic | gameover | victory
       this.menuPanel = null;
+      this.menuReturnFocus = null;
       this.time = 0;
       this.lastTs = 0;
       this.scale = 1;
@@ -1071,7 +1072,7 @@
         const k = e.key.toLowerCase();
         const code = e.code;
         const focusedControl = e.target instanceof HTMLElement && e.target.matches("button, input");
-        const allowControlKeys = focusedControl && (this.state === "title" || this.menuPanel);
+        const allowControlKeys = focusedControl && (this.state === "title" || this.state === "paused" || this.menuPanel);
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) && !allowControlKeys) {
           e.preventDefault();
         }
@@ -1104,6 +1105,18 @@
             }
           }
           return;
+        }
+        if (this.state === "paused" && k === "tab") {
+          const focusable = Array.from(ui.pauseScreen.querySelectorAll("button:not(:disabled), input:not(:disabled)"));
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
         if (this.state === "title" && (k === "enter" || k === " ") && !e.repeat && !focusedControl) {
           this.startGame();
@@ -1192,6 +1205,8 @@
       $("settingsMuteBtn").addEventListener("click", () => { this.sfx.unlock(); this.sfx.toggle(); });
       $("resumeBtn").addEventListener("click", () => this.setPaused(false));
       $("restartBtn").addEventListener("click", () => this.startGame());
+      $("pauseSettingsBtn").addEventListener("click", () => this.openMenuPanel("settings", $("pauseSettingsBtn")));
+      $("mainMenuBtn").addEventListener("click", () => this.returnToTitle());
       $("retryBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
       $("victoryRetryBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
       $("pauseBtn").addEventListener("click", () => {
@@ -1202,7 +1217,7 @@
       $("titleMuteBtn").addEventListener("click", () => { this.sfx.unlock(); this.sfx.toggle(); });
     }
 
-    openMenuPanel(panel) {
+    openMenuPanel(panel, returnFocus = null) {
       this.closeMenuPanel(false);
       const screens = {
         instructions: ui.instructionsScreen,
@@ -1212,6 +1227,8 @@
       const screen = screens[panel];
       if (!screen) return;
       this.menuPanel = panel;
+      this.menuReturnFocus = returnFocus;
+      if (returnFocus) ui.pauseScreen.setAttribute("aria-hidden", "true");
       screen.classList.remove("hidden");
       const firstButton = screen.querySelector("button");
       if (firstButton) firstButton.focus();
@@ -1222,14 +1239,36 @@
       ui.settingsScreen.classList.add("hidden");
       ui.exitScreen.classList.add("hidden");
       const previousPanel = this.menuPanel;
+      const returnFocus = this.menuReturnFocus;
       this.menuPanel = null;
+      this.menuReturnFocus = null;
+      if (returnFocus) ui.pauseScreen.removeAttribute("aria-hidden");
       if (!restoreFocus || !previousPanel) return;
-      const trigger = {
+      const trigger = returnFocus || {
         instructions: $("instructionsBtn"),
         settings: $("settingsBtn"),
         exit: $("exitBtn"),
       }[previousPanel];
       if (trigger) trigger.focus();
+    }
+
+    returnToTitle() {
+      this.closeMenuPanel(false);
+      this.state = "title";
+      this.keys.clear();
+      this.sfx.stopMusic();
+      ui.pauseScreen.classList.add("hidden");
+      ui.relicScreen.classList.add("hidden");
+      ui.gameOverScreen.classList.add("hidden");
+      ui.victoryScreen.classList.add("hidden");
+      ui.bossHud.classList.add("hidden");
+      ui.touchControls.classList.add("hidden");
+      ui.hud.classList.add("hidden");
+      ui.banner.classList.add("hidden");
+      ui.zoneBossPin.classList.remove("active");
+      ui.titleScreen.classList.remove("hidden");
+      this.syncTitleMeta();
+      $("playBtn").focus();
     }
 
     exitGame() {
@@ -1279,6 +1318,7 @@
       this.state = paused ? "paused" : "playing";
       ui.pauseScreen.classList.toggle("hidden", !paused);
       this.keys.clear();
+      $(paused ? "resumeBtn" : "pauseBtn").focus();
     }
 
     gameOver() {

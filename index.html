@@ -298,10 +298,10 @@
     </section>
 
     <!-- Pause Overlay -->
-    <section id="pauseScreen" class="overlay hidden">
-      <div class="modal-card compact-card">
+    <section id="pauseScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal-card compact-card pause-card">
         <div class="emblem-text">TIMELINE FROZEN</div>
-        <h2 class="modal-title">PAUSED</h2>
+        <h2 id="pauseTitle" class="modal-title">PAUSED</h2>
         <div class="controls-bar compact-controls">
           <div class="ctrl"><kbd>A</kbd><kbd>D</kbd><span>Move</span></div>
           <div class="ctrl"><kbd>W</kbd> / <kbd>↑</kbd><span>Jump ×2</span></div>
@@ -309,9 +309,11 @@
           <div class="ctrl"><kbd>Shift</kbd> / <kbd>K</kbd><span>Dash</span></div>
           <div class="ctrl"><kbd>Q</kbd><span>Rift Nova</span></div>
         </div>
-        <div class="btn-col">
+        <div class="btn-col pause-actions">
           <button id="resumeBtn" class="primary-btn" type="button"><span>RESUME</span></button>
           <button id="restartBtn" class="secondary-btn" type="button">RESTART RUN</button>
+          <button id="pauseSettingsBtn" class="secondary-btn" type="button">SOUND SETTINGS</button>
+          <button id="mainMenuBtn" class="secondary-btn pause-home-btn" type="button">MAIN MENU</button>
         </div>
       </div>
     </section>
