@@ -1212,7 +1212,11 @@
       e.hp -= dmg;
       e.hitFlash = 0.14;
       e.vx = dir * (heavy ? 280 : 150);
-      if (e.type !== "wisp" && e.type !== "acolyte") e.vy = Math.min(e.vy, heavy ? -190 : -90);
+      if (e.type !== "acolyte") e.vy = Math.min(e.vy, heavy ? -190 : -90);
+      if (this.player.dashTime > 0 && e.hp > 0) {
+        e.state = "recover";
+        e.timer = 0.45;
+      }
       this.bumpCombo();
 
       const ex = e.x + e.w * 0.5;
