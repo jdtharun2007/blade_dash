@@ -1053,6 +1053,7 @@
       p.dashDir = p.facing;
       p.dashHits.clear();
       p.dashResetDone = false;
+      p.dashAttackWindow = p.slashTimer > 0 || p.slashResetTimer > 0;
       p.invuln = Math.max(p.invuln, 0.25);
       p.vy = 0;
       p.vx = p.dashDir * p.dashSpeed;
@@ -1072,6 +1073,25 @@
       clearTimeout(this.chainTimer);
       this.chainTimer = setTimeout(() => ui.chainHint.classList.add("hidden"), 550);
       this.spawnRing(p.x + p.w * 0.5, p.y + p.h * 0.5, 10, 56, "#67f3ff", 0.28, 2.5);
+    }
+
+    triggerPhantomStrike(x, y, bonusPts) {
+      this.score += bonusPts;
+      this.bumpCombo();
+      this.hitstop = Math.max(this.hitstop, 0.055);
+      this.flashAlpha = Math.max(this.flashAlpha, 0.22);
+      this.flashColor = "#e879f9";
+      this.shake(9);
+      this.sfx.deflect();
+
+      // Dual crisscrossing neon slash arcs
+      this.slashArcs.push(
+        { x, y, facing: 1, step: 2, radius: 68, life: 0.26, maxLife: 0.26 },
+        { x, y, facing: -1, step: 0, radius: 68, life: 0.26, maxLife: 0.26 }
+      );
+      this.spawnRing(x, y, 10, 96, "#e879f9", 0.34, 3.5);
+      this.burst(x, y, 18, "#67f3ff", 280, 0.4, 3.6);
+      this.addPopup(x, y - 34, `PHANTOM STRIKE +${bonusPts}`, "#e879f9", 16);
     }
 
     tryRiftNova() {
@@ -1700,13 +1720,23 @@
         for (const e of this.enemies) {
           if (!e.dead && !p.dashHits.has(e.id) && rectsOverlap(dashBox, e)) {
             p.dashHits.add(e.id);
-            this.damageEnemy(e, p.damage * 1.15, p.dashDir, true);
+            if (p.dashAttackWindow) {
+              this.damageEnemy(e, p.damage * 1.65, p.dashDir, true);
+              this.triggerPhantomStrike(e.x + e.w * 0.5, e.y + e.h * 0.45, 250);
+            } else {
+              this.damageEnemy(e, p.damage * 1.15, p.dashDir, true);
+            }
             this.grantDashReset();
           }
         }
         if (this.boss && !this.boss.dead && !p.dashHits.has("boss") && rectsOverlap(dashBox, this.boss)) {
           p.dashHits.add("boss");
-          this.damageBoss(p.damage * 1.2, p.dashDir);
+          if (p.dashAttackWindow) {
+            this.damageBoss(p.damage * 1.7, p.dashDir);
+            this.triggerPhantomStrike(this.boss.x + this.boss.w * 0.5, this.boss.y + this.boss.h * 0.45, 400);
+          } else {
+            this.damageBoss(p.damage * 1.2, p.dashDir);
+          }
           this.grantDashReset();
         }
         for (const proj of this.projectiles) {
