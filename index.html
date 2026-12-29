@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blade Dash</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Blade Dash game canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-group">
+          <div id="hpBar" class="hp-bar" aria-label="Health"></div>
+        </div>
+        <div class="hud-row">
+          <div id="dashPips" class="dash-pips" aria-label="Dash charges"></div>
+          <div class="storm-wrap" title="Blade Storm (Q / F)">
+            <div class="storm-label">STORM <kbd>Q</kbd></div>
+            <div class="storm-track">
+              <div id="stormFill" class="storm-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="waveLabel" class="wave-label">WAVE 1</div>
+        <div id="enemyCount" class="enemy-count">0 FOES</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-block">
+          <div id="scoreValue" class="score-value">0</div>
+          <div class="best-line">BEST <span id="bestValue">0</span></div>
+        </div>
+        <div id="comboBadge" class="combo-badge hidden">
+          <span id="comboValue">x2</span>
+          <div class="combo-bar"><div id="comboFill" class="combo-fill"></div></div>
+        </div>
+        <div class="hud-actions">
+          <button id="muteBtn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+            <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wave Announcement Banner -->
+    <div id="waveBanner" class="wave-banner hidden">
+      <div class="wave-banner-accent"></div>
+      <div id="waveBannerTitle" class="wave-banner-title">WAVE 1</div>
+      <div id="waveBannerSub" class="wave-banner-sub">CHAIN DASHES TO RESET</div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <section id="titleScreen" class="overlay">
+      <div class="panel title-panel">
+        <div class="brush-mark"></div>
+        <div class="eyebrow">MOONLIT DOJO</div>
+        <h1 class="game-title">BLADE <span>DASH</span></h1>
+        <p class="tagline">Slice through enemies to reset your dash. Deflect steel. Unleash the storm.</p>
+
+        <button id="playBtn" class="primary-btn" type="button">PLAY</button>
+
+        <div class="title-best">BEST SCORE <span id="titleBestValue">0</span></div>
+
+        <div class="controls-strip" aria-label="Controls">
+          <div class="control-item"><kbd>WASD</kbd><span>Move</span></div>
+          <div class="control-item"><kbd>LMB</kbd> / <kbd>Space</kbd><span>Blade Dash</span></div>
+          <div class="control-item"><kbd>RMB</kbd> / <kbd>E</kbd><span>Parry Slash</span></div>
+          <div class="control-item"><kbd>Q</kbd><span>Blade Storm</span></div>
+        </div>
+      </div>
+      <button id="titleMuteBtn" class="floating-mute icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+        <svg id="titleSoundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="titleSoundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseScreen" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div class="eyebrow">REST</div>
+        <h2 class="overlay-title">PAUSED</h2>
+        <div class="controls-strip compact-controls">
+          <div class="control-item"><kbd>WASD</kbd><span>Move</span></div>
+          <div class="control-item"><kbd>LMB</kbd> / <kbd>Space</kbd><span>Dash</span></div>
+          <div class="control-item"><kbd>RMB</kbd> / <kbd>E</kbd><span>Parry</span></div>
+          <div class="control-item"><kbd>Q</kbd><span>Storm</span></div>
+        </div>
+        <div class="btn-stack">
+          <button id="resumeBtn" class="primary-btn" type="button">RESUME</button>
+          <button id="restartFromPauseBtn" class="secondary-btn" type="button">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Boon Selection Overlay (Between waves) -->
+    <section id="boonScreen" class="overlay hidden">
+      <div class="panel boon-panel">
+        <div class="eyebrow">DOJO BLESSING</div>
+        <h2 class="overlay-title">CHOOSE ONE</h2>
+        <div id="boonChoices" class="boon-choices"></div>
+        <div class="boon-hint">Click a blessing or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameOverScreen" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div id="newBestTag" class="new-best-tag hidden">NEW BEST</div>
+        <div class="eyebrow">BLADE SHATTERED</div>
+        <h2 class="overlay-title">DEFEATED</h2>
+        <div class="stats-grid">
+          <div class="stat-cell">
+            <span class="stat-label">SCORE</span>
+            <span id="finalScore" class="stat-value accent">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">BEST</span>
+            <span id="finalBest" class="stat-value">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">WAVE</span>
+            <span id="finalWave" class="stat-value">1</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">MAX COMBO</span>
+            <span id="finalCombo" class="stat-value">x1</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">SLAIN</span>
+            <span id="finalKills" class="stat-value">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">DEFLECTS</span>
+            <span id="finalDeflects" class="stat-value">0</span>
+          </div>
+        </div>
+        <button id="retryBtn" class="primary-btn" type="button">PLAY AGAIN</button>
+        <div class="retry-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
