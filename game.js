@@ -2556,8 +2556,12 @@
 
     updateEnemies(dt) {
       const p = this.player;
+      let hasDeadEnemy = false;
       for (const e of this.enemies) {
-        if (e.dead) continue;
+        if (e.dead) {
+          hasDeadEnemy = true;
+          continue;
+        }
         if (e.hitFlash > 0) e.hitFlash -= dt;
         const dx = p.x - e.x;
         const dy = p.y - e.y;
@@ -2675,8 +2679,9 @@
         if (e.type !== "wisp" && rectsOverlap(e, p) && e.state !== "telegraph") {
           this.damagePlayer(12, e.x);
         }
+        if (e.dead) hasDeadEnemy = true;
       }
-      this.enemies = this.enemies.filter((e) => !e.dead);
+      if (hasDeadEnemy) this.enemies = this.enemies.filter((e) => !e.dead);
     }
 
     updateHazards() {
@@ -2869,21 +2874,30 @@
       }
     }
 
-    updateFX(dt) {
-      for (const arr of [this.particles, this.slashArcs, this.afterimages, this.dashTrails, this.rings, this.novaLines, this.popups]) {
-        for (let i = arr.length - 1; i >= 0; i--) {
-          arr[i].life -= dt;
-          if (arr === this.particles) {
-            arr[i].x += arr[i].vx * dt;
-            arr[i].y += arr[i].vy * dt;
-            arr[i].vx *= Math.pow(0.08, dt);
-            arr[i].vy *= Math.pow(0.08, dt);
-          } else if (arr === this.popups) {
-            arr[i].y -= 42 * dt;
-          }
-          if (arr[i].life <= 0) arr.splice(i, 1);
+    updateEffectArray(arr, dt, kind = 0) {
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const effect = arr[i];
+        effect.life -= dt;
+        if (kind === 1) {
+          effect.x += effect.vx * dt;
+          effect.y += effect.vy * dt;
+          effect.vx *= Math.pow(0.08, dt);
+          effect.vy *= Math.pow(0.08, dt);
+        } else if (kind === 2) {
+          effect.y -= 42 * dt;
         }
+        if (effect.life <= 0) arr.splice(i, 1);
       }
+    }
+
+    updateFX(dt) {
+      this.updateEffectArray(this.particles, dt, 1);
+      this.updateEffectArray(this.slashArcs, dt);
+      this.updateEffectArray(this.afterimages, dt);
+      this.updateEffectArray(this.dashTrails, dt);
+      this.updateEffectArray(this.rings, dt);
+      this.updateEffectArray(this.novaLines, dt);
+      this.updateEffectArray(this.popups, dt, 2);
     }
 
     // ==================== HUD SYNC ====================
