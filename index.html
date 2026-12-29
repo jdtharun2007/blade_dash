@@ -155,31 +155,47 @@
     <!-- Title Screen Overlay -->
     <section id="titleScreen" class="overlay title-overlay">
       <div class="title-card">
-        <div class="emblem-row">
-          <span class="emblem-line"></span>
-          <span class="emblem-text">DARK FANTASY ACTION</span>
-          <span class="emblem-line"></span>
+        <div class="title-main">
+          <div class="emblem-row">
+            <span class="emblem-line"></span>
+            <span class="emblem-text">DARK FANTASY ACTION</span>
+            <span class="emblem-line"></span>
+          </div>
+          <h1 class="game-title">
+            BLADE <span class="neon-cyan">DASH</span>
+          </h1>
+          <div class="game-subtitle">ASTRAL RIFT</div>
+          <p class="title-desc">
+            Carve through a shattered gothic citadel. Chain spectral dashes, deflect void magic, and shatter the Rift Wardens.
+          </p>
         </div>
-        <h1 class="game-title">
-          BLADE <span class="neon-cyan">DASH</span>
-        </h1>
-        <div class="game-subtitle">ASTRAL RIFT</div>
-        <p class="title-desc">
-          Carve through a shattered gothic citadel. Chain spectral dashes, deflect void magic, and shatter the Rift Wardens.
-        </p>
 
-        <div class="title-cta">
-          <button id="playBtn" class="primary-btn" type="button">
-            <span>ENTER THE RIFT</span>
+        <nav class="title-menu" aria-label="Main menu">
+          <div class="menu-overline">MAIN MENU <span>✦</span></div>
+          <button id="playBtn" class="primary-btn menu-play-btn" type="button">
+            <span>PLAY GAME</span>
+            <span class="menu-arrow" aria-hidden="true">↗</span>
           </button>
+          <button id="instructionsBtn" class="menu-option" type="button">
+            <span><strong>01</strong> INSTRUCTIONS</span><span aria-hidden="true">→</span>
+          </button>
+          <button id="settingsBtn" class="menu-option" type="button">
+            <span><strong>02</strong> SETTINGS</span><span aria-hidden="true">→</span>
+          </button>
+          <button id="exitBtn" class="menu-option menu-exit" type="button">
+            <span><strong>03</strong> EXIT</span><span aria-hidden="true">↗</span>
+          </button>
+        </nav>
+
+        <div class="title-footer">
+          <div class="title-meta-row">
+            <div class="meta-chip">BEST SCORE <strong id="titleBestValue">0</strong></div>
+            <div class="meta-chip">FURTHEST ZONE <strong id="titleBestZone">I</strong></div>
+          </div>
+          <div class="menu-run-note"><span></span> FIVE REALMS · ONE RUN</div>
         </div>
 
-        <div class="title-meta-row">
-          <div class="meta-chip">BEST SCORE <strong id="titleBestValue">0</strong></div>
-          <div class="meta-chip">FURTHEST ZONE <strong id="titleBestZone">I</strong></div>
-        </div>
-
-        <div class="controls-bar" aria-label="Controls">
+        <div class="controls-bar title-controls" aria-label="Quick controls">
           <div class="ctrl"><kbd>A</kbd><kbd>D</kbd><span>Move</span></div>
           <div class="ctrl"><kbd>W</kbd> / <kbd>↑</kbd><span>Jump ×2</span></div>
           <div class="ctrl"><kbd>Space</kbd> / <kbd>LMB</kbd><span>Attack</span></div>
@@ -200,6 +216,85 @@
           <line x1="17" y1="9" x2="23" y2="15"></line>
         </svg>
       </button>
+    </section>
+
+    <!-- Instructions Dialog -->
+    <section id="instructionsScreen" class="overlay menu-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="instructionsTitle">
+      <div class="modal-card menu-modal">
+        <div class="dialog-topline">
+          <span class="emblem-text">FIELD MANUAL · 01</span>
+          <button id="closeInstructionsBtn" class="dialog-close" type="button" aria-label="Back to main menu">×</button>
+        </div>
+        <h2 id="instructionsTitle" class="modal-title">HOW TO PLAY</h2>
+        <p class="dialog-intro">Master movement, then turn every dash into an opening.</p>
+        <div class="instructions-grid">
+          <div class="instruction-item">
+            <div class="instruction-keys"><kbd>A</kbd><kbd>D</kbd> <span>or</span> <kbd>←</kbd><kbd>→</kbd></div>
+            <div><strong>MOVE</strong><span>Run through each shattered realm.</span></div>
+          </div>
+          <div class="instruction-item">
+            <div class="instruction-keys"><kbd>W</kbd> <span>/</span> <kbd>↑</kbd></div>
+            <div><strong>JUMP ×2</strong><span>Jump again in the air to reach high platforms.</span></div>
+          </div>
+          <div class="instruction-item">
+            <div class="instruction-keys"><kbd>SPACE</kbd> <span>or</span> <kbd>LMB</kbd></div>
+            <div><strong>ATTACK</strong><span>Slash enemies and break spectral crystals.</span></div>
+          </div>
+          <div class="instruction-item">
+            <div class="instruction-keys"><kbd>SHIFT</kbd> <span>or</span> <kbd>K</kbd></div>
+            <div><strong>BLADE DASH</strong><span>Spend dash energy to strike, evade, and chain hits.</span></div>
+          </div>
+          <div class="instruction-item">
+            <div class="instruction-keys"><kbd>Q</kbd></div>
+            <div><strong>RIFT NOVA</strong><span>Unleash your charged area attack.</span></div>
+          </div>
+          <div class="instruction-item">
+            <div class="instruction-keys"><kbd>P</kbd> <span>/</span> <kbd>ESC</kbd></div>
+            <div><strong>PAUSE</strong><span>Take a breath between encounters.</span></div>
+          </div>
+        </div>
+        <div class="objective-note"><strong>OBJECTIVE</strong> Survive five increasingly dangerous zones and defeat each Rift Warden. Collect souls, avoid hazards, and claim relics between bosses.</div>
+        <button id="closeInstructionsFooterBtn" class="secondary-btn dialog-back-btn" type="button">BACK TO MENU</button>
+      </div>
+    </section>
+
+    <!-- Settings Dialog -->
+    <section id="settingsScreen" class="overlay menu-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-card menu-modal settings-modal">
+        <div class="dialog-topline">
+          <span class="emblem-text">SYSTEM CONFIGURATION</span>
+          <button id="closeSettingsBtn" class="dialog-close" type="button" aria-label="Back to main menu">×</button>
+        </div>
+        <h2 id="settingsTitle" class="modal-title">SETTINGS</h2>
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="masterVolume">MASTER VOLUME</label>
+            <output id="masterVolumeValue" for="masterVolume">70%</output>
+          </div>
+          <input id="masterVolume" class="volume-slider" type="range" min="0" max="100" value="70" aria-label="Master volume" />
+          <div class="setting-scale"><span>SILENT</span><span>MAX</span></div>
+        </div>
+        <button id="settingsMuteBtn" class="secondary-btn settings-mute-btn" type="button" aria-pressed="false">MUTE AUDIO</button>
+        <p class="settings-hint">Audio preferences are saved on this device. Press <kbd>M</kbd> to mute or unmute during play.</p>
+        <button id="closeSettingsFooterBtn" class="secondary-btn dialog-back-btn" type="button">DONE</button>
+      </div>
+    </section>
+
+    <!-- Exit Dialog -->
+    <section id="exitScreen" class="overlay menu-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="exitTitle">
+      <div class="modal-card menu-modal exit-modal">
+        <div class="dialog-topline">
+          <span class="emblem-text">LEAVE THE RIFT</span>
+          <button id="closeExitBtn" class="dialog-close" type="button" aria-label="Back to main menu">×</button>
+        </div>
+        <h2 id="exitTitle" class="modal-title">EXIT GAME?</h2>
+        <p class="dialog-intro">Your run is waiting if you choose to return.</p>
+        <div class="exit-actions">
+          <button id="confirmExitBtn" class="primary-btn" type="button"><span>TRY TO CLOSE GAME</span></button>
+          <button id="cancelExitBtn" class="secondary-btn" type="button">BACK TO MENU</button>
+        </div>
+        <p id="exitStatus" class="settings-hint" role="status" aria-live="polite">Some browsers block pages from closing themselves. If the game stays open, close this tab to exit.</p>
+      </div>
     </section>
 
     <!-- Pause Overlay -->

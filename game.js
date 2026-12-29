@@ -15,6 +15,7 @@
   const STORAGE_BEST = "blade_dash_astral_best_v1";
   const STORAGE_ZONE = "blade_dash_astral_zone_v1";
   const STORAGE_MUTE = "blade_dash_astral_mute_v1";
+  const STORAGE_VOLUME = "blade_dash_astral_volume_v1";
 
   const ZONES = [
     {
@@ -367,6 +368,13 @@
     titleSoundOffIcon: $("titleSoundOffIcon"),
     muteBtn: $("muteBtn"),
     titleMuteBtn: $("titleMuteBtn"),
+    instructionsScreen: $("instructionsScreen"),
+    settingsScreen: $("settingsScreen"),
+    exitScreen: $("exitScreen"),
+    masterVolume: $("masterVolume"),
+    masterVolumeValue: $("masterVolumeValue"),
+    settingsMuteBtn: $("settingsMuteBtn"),
+    exitStatus: $("exitStatus"),
   };
 
   // ==================== PROCEDURAL AUDIO ====================
@@ -379,6 +387,8 @@
       this.musicInterval = null;
       this.musicStep = 0;
       this.muted = readStore(STORAGE_MUTE, "0") === "1";
+      const savedVolume = Number(readStore(STORAGE_VOLUME, "70"));
+      this.volume = Number.isFinite(savedVolume) ? clamp(savedVolume, 0, 100) / 100 : 0.7;
       this.syncIcons();
     }
 
@@ -388,7 +398,7 @@
         if (!AC) return;
         this.ctx = new AC();
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.muted ? 0 : 1;
+        this.masterGain.gain.value = this.muted ? 0 : this.volume;
         this.masterGain.connect(this.ctx.destination);
         const len = this.ctx.sampleRate * 0.5;
         this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -403,10 +413,19 @@
       this.muted = !this.muted;
       writeStore(STORAGE_MUTE, this.muted ? "1" : "0");
       if (this.masterGain && this.ctx) {
-        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.015);
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.015);
       }
       if (this.muted) this.stopMusic();
       else this.startMusic();
+      this.syncIcons();
+    }
+
+    setVolume(percent) {
+      this.volume = clamp(Number(percent), 0, 100) / 100;
+      writeStore(STORAGE_VOLUME, Math.round(this.volume * 100));
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.02);
+      }
       this.syncIcons();
     }
 
@@ -420,6 +439,12 @@
         button.setAttribute("aria-pressed", String(this.muted));
         button.title = `${label} (M)`;
       });
+      if (ui.settingsMuteBtn) {
+        ui.settingsMuteBtn.textContent = this.muted ? "UNMUTE AUDIO" : "MUTE AUDIO";
+        ui.settingsMuteBtn.setAttribute("aria-pressed", String(this.muted));
+      }
+      if (ui.masterVolume) ui.masterVolume.value = String(Math.round(this.volume * 100));
+      if (ui.masterVolumeValue) ui.masterVolumeValue.textContent = `${Math.round(this.volume * 100)}%`;
     }
 
     ok() {
@@ -572,6 +597,7 @@
     constructor() {
       this.sfx = new SoundFX();
       this.state = "title"; // title | playing | paused | relic | gameover | victory
+      this.menuPanel = null;
       this.time = 0;
       this.lastTs = 0;
       this.scale = 1;
@@ -1044,14 +1070,42 @@
       window.addEventListener("keydown", (e) => {
         const k = e.key.toLowerCase();
         const code = e.code;
-        if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+        const focusedControl = e.target instanceof HTMLElement && e.target.matches("button, input");
+        const allowControlKeys = focusedControl && (this.state === "title" || this.menuPanel);
+        if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) && !allowControlKeys) {
+          e.preventDefault();
+        }
         this.sfx.unlock();
 
         if (k === "m" && !e.repeat) {
           this.sfx.toggle();
           return;
         }
-        if (this.state === "title" && (k === "enter" || k === " ") && !e.repeat) {
+        if (this.menuPanel) {
+          if (k === "escape" && !e.repeat) {
+            e.preventDefault();
+            this.closeMenuPanel();
+          }
+          if (k === "tab") {
+            const activePanel = {
+              instructions: ui.instructionsScreen,
+              settings: ui.settingsScreen,
+              exit: ui.exitScreen,
+            }[this.menuPanel];
+            const focusable = Array.from(activePanel.querySelectorAll("button:not(:disabled), input:not(:disabled)"));
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+          return;
+        }
+        if (this.state === "title" && (k === "enter" || k === " ") && !e.repeat && !focusedControl) {
           this.startGame();
           return;
         }
@@ -1124,6 +1178,18 @@
 
       // Buttons
       $("playBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
+      $("instructionsBtn").addEventListener("click", () => this.openMenuPanel("instructions"));
+      $("settingsBtn").addEventListener("click", () => this.openMenuPanel("settings"));
+      $("exitBtn").addEventListener("click", () => this.openMenuPanel("exit"));
+      $("closeInstructionsBtn").addEventListener("click", () => this.closeMenuPanel());
+      $("closeInstructionsFooterBtn").addEventListener("click", () => this.closeMenuPanel());
+      $("closeSettingsBtn").addEventListener("click", () => this.closeMenuPanel());
+      $("closeSettingsFooterBtn").addEventListener("click", () => this.closeMenuPanel());
+      $("closeExitBtn").addEventListener("click", () => this.closeMenuPanel());
+      $("cancelExitBtn").addEventListener("click", () => this.closeMenuPanel());
+      $("confirmExitBtn").addEventListener("click", () => this.exitGame());
+      $("masterVolume").addEventListener("input", (e) => this.sfx.setVolume(e.currentTarget.value));
+      $("settingsMuteBtn").addEventListener("click", () => { this.sfx.unlock(); this.sfx.toggle(); });
       $("resumeBtn").addEventListener("click", () => this.setPaused(false));
       $("restartBtn").addEventListener("click", () => this.startGame());
       $("retryBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
@@ -1134,6 +1200,48 @@
       });
       $("muteBtn").addEventListener("click", () => { this.sfx.unlock(); this.sfx.toggle(); });
       $("titleMuteBtn").addEventListener("click", () => { this.sfx.unlock(); this.sfx.toggle(); });
+    }
+
+    openMenuPanel(panel) {
+      this.closeMenuPanel(false);
+      const screens = {
+        instructions: ui.instructionsScreen,
+        settings: ui.settingsScreen,
+        exit: ui.exitScreen,
+      };
+      const screen = screens[panel];
+      if (!screen) return;
+      this.menuPanel = panel;
+      screen.classList.remove("hidden");
+      const firstButton = screen.querySelector("button");
+      if (firstButton) firstButton.focus();
+    }
+
+    closeMenuPanel(restoreFocus = true) {
+      ui.instructionsScreen.classList.add("hidden");
+      ui.settingsScreen.classList.add("hidden");
+      ui.exitScreen.classList.add("hidden");
+      const previousPanel = this.menuPanel;
+      this.menuPanel = null;
+      if (!restoreFocus || !previousPanel) return;
+      const trigger = {
+        instructions: $("instructionsBtn"),
+        settings: $("settingsBtn"),
+        exit: $("exitBtn"),
+      }[previousPanel];
+      if (trigger) trigger.focus();
+    }
+
+    exitGame() {
+      if (window.opener) {
+        this.sfx.stopMusic();
+        window.close();
+        if (!window.closed) {
+          ui.exitStatus.textContent = "Your browser blocked the close request. Close this tab or window to exit.";
+        }
+        return;
+      }
+      ui.exitStatus.textContent = "This browser does not allow the game to close its own tab. Close this tab or window to exit.";
     }
 
     resize() {
@@ -1150,6 +1258,7 @@
     }
 
     startGame() {
+      this.closeMenuPanel(false);
       this.state = "playing";
       this.resetWorld(false);
       this.sfx.startMusic();
