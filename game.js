@@ -463,6 +463,7 @@
         wasOnGround: true,
         coyote: 0,
         jumpsLeft: 2,
+        dropThroughTimer: 0,
         lastSafeX: 140,
         lastSafeY: GROUND_Y - 52,
         // Stats
@@ -757,6 +758,7 @@
 
       window.addEventListener("keydown", (e) => {
         const k = e.key.toLowerCase();
+        const code = e.code;
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
         this.sfx.unlock();
 
@@ -783,16 +785,21 @@
         }
 
         this.keys.add(k);
+        this.keys.add(code);
 
         if (this.state === "playing" && !e.repeat) {
-          if (k === " " || k === "w" || k === "arrowup") this.jumpBuf = 0.13;
-          else if (k === "j" || k === "z") this.slashBuf = 0.14;
-          else if (k === "shift" || k === "k" || k === "x") this.dashBuf = 0.14;
-          else if (k === "q" || k === "e" || k === "c") this.tryRiftNova();
+          if (k === " " || code === "KeyW" || code === "ArrowUp") this.jumpBuf = 0.13;
+          else if (code === "KeyS" || code === "ArrowDown") this.player.dropThroughTimer = 0.24;
+          else if (code === "KeyJ" || code === "KeyZ") this.slashBuf = 0.14;
+          else if (k === "shift" || code === "KeyK" || code === "KeyX") this.dashBuf = 0.14;
+          else if (code === "KeyQ" || code === "KeyE" || code === "KeyC") this.tryRiftNova();
         }
       });
 
-      window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()));
+      window.addEventListener("keyup", (e) => {
+        this.keys.delete(e.key.toLowerCase());
+        this.keys.delete(e.code);
+      });
       window.addEventListener("blur", () => {
         this.keys.clear();
         if (this.state === "playing") this.setPaused(true);
@@ -1641,11 +1648,13 @@
         p.dashRecharge = 0;
       }
 
-      // Horizontal input
+      // Horizontal & vertical input (WASD + Arrow keys + Touch)
       let move = 0;
-      if (this.keys.has("a") || this.keys.has("arrowleft") || this.touch.left) move -= 1;
-      if (this.keys.has("d") || this.keys.has("arrowright") || this.touch.right) move += 1;
-      const jumpDown = this.keys.has(" ") || this.keys.has("w") || this.keys.has("arrowup");
+      if (this.keys.has("KeyA") || this.keys.has("ArrowLeft") || this.touch.left) move -= 1;
+      if (this.keys.has("KeyD") || this.keys.has("ArrowRight") || this.touch.right) move += 1;
+      const downHeld = this.keys.has("KeyS") || this.keys.has("ArrowDown");
+      const jumpDown = this.keys.has(" ") || this.keys.has("KeyW") || this.keys.has("ArrowUp");
+      if (p.dropThroughTimer > 0) p.dropThroughTimer -= dt;
 
       if (move !== 0 && p.dashTime <= 0) p.facing = move;
 
@@ -1699,14 +1708,37 @@
           }
         }
       } else {
-        const accel = p.onGround ? 18 : 11;
-        p.vx = lerp(p.vx, move * p.speed, clamp(accel * dt, 0, 1));
-        p.vy += GRAVITY * dt;
+        // ---- Smooth Running Kinematics (Accel / Turn-around / Friction) ----
+        const targetVx = move * p.speed;
+        const reversing = move !== 0 && p.vx !== 0 && Math.sign(move) !== Math.sign(p.vx);
+        const rate = p.onGround
+          ? move === 0
+            ? 2400
+            : reversing
+              ? 3400
+              : 2150
+          : move === 0
+            ? 620
+            : reversing
+              ? 2000
+              : 1500;
+        const stepVx = rate * dt;
+        if (Math.abs(targetVx - p.vx) <= stepVx) p.vx = targetVx;
+        else p.vx += Math.sign(targetVx - p.vx) * stepVx;
+
+        // ---- Asymmetric Gravity (apex hang, snappy fall, fast-fall & terminal cap) ----
+        let gravMult = 1.0;
+        if (!p.onGround) {
+          if (downHeld && p.vy > 0) gravMult = 1.65;
+          else if (Math.abs(p.vy) < 95) gravMult = 0.82;
+          else if (p.vy > 0) gravMult = 1.32;
+        }
+        p.vy = Math.min(980, p.vy + GRAVITY * gravMult * dt);
       }
 
       // Coyote time & variable jump
       if (p.onGround) {
-        p.coyote = 0.11;
+        p.coyote = 0.12;
         p.jumpsLeft = 2;
       } else if (p.coyote > 0) {
         p.coyote -= dt;
@@ -1714,7 +1746,7 @@
 
       if (this.jumpBuf > 0) {
         if (p.coyote > 0) {
-          p.vy = -710;
+          p.vy = -715;
           p.onGround = false;
           p.coyote = 0;
           p.jumpsLeft = 1;
@@ -1724,7 +1756,7 @@
           this.sfx.jump(false);
           this.burst(p.x + p.w * 0.5, p.y + p.h, 8, "#22d3ee", 130, 0.28, 2.6);
         } else if (p.jumpsLeft > 0) {
-          p.vy = -660;
+          p.vy = -665;
           p.jumpsLeft -= 1;
           p.flipTimer = p.flipDuration;
           p.squashX = 0.9;
@@ -1736,35 +1768,63 @@
         }
       }
       // Short-hop cut when releasing jump early
-      if (!jumpDown && this.prevJumpDown && p.vy < -280) p.vy *= 0.6;
+      if (!jumpDown && this.prevJumpDown && p.vy < -280) p.vy *= 0.58;
       this.prevJumpDown = jumpDown;
 
-      // Move & collide with bridges + one-way platforms
+      // ---- Full Swept AABB Collision Resolution (Horizontal then Vertical) ----
+      const prevX = p.x;
       p.x += p.vx * dt;
+
+      // Resolve horizontal collisions against solid bridge side walls
+      for (const g of this.ground) {
+        const horizOverlap = p.x + p.w - 3 > g.x && p.x + 3 < g.x + g.w;
+        const belowDeck = p.y + p.h > g.y + 12 && p.y < g.y + g.h;
+        if (horizOverlap && belowDeck) {
+          // Ledge step-up forgiveness when barely clipping the top lip
+          if (p.y + p.h <= g.y + 22 && p.vy >= -120) {
+            p.y = g.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          } else if (prevX + p.w - 3 <= g.x) {
+            p.x = g.x - p.w + 3;
+            if (p.vx > 0) p.vx = 0;
+          } else if (prevX + 3 >= g.x + g.w) {
+            p.x = g.x + g.w - 3;
+            if (p.vx < 0) p.vx = 0;
+          }
+        }
+      }
+
+      // Arena & camera left boundary clamp
       if (this.bossArenaActive) {
         p.x = clamp(p.x, this.bossLockMinX, this.bossLockMaxX - p.w);
       } else {
-        p.x = Math.max(this.camX - 10, p.x);
+        if (p.x < this.camX + 4) {
+          p.x = this.camX + 4;
+          if (p.vx < 0) p.vx = 0;
+        }
       }
 
+      // Vertical move & floor/platform landing collision
       const prevBottom = p.y + p.h;
       p.y += p.vy * dt;
       p.onGround = false;
 
       if (p.vy >= 0) {
         for (const g of this.ground) {
-          if (p.x + p.w - 4 > g.x && p.x + 4 < g.x + g.w && prevBottom <= g.y + 18 && p.y + p.h >= g.y) {
+          if (p.x + p.w - 4 > g.x && p.x + 4 < g.x + g.w && prevBottom <= g.y + 20 && p.y + p.h >= g.y) {
             p.y = g.y - p.h;
             p.vy = 0;
             p.onGround = true;
-            p.lastSafeX = p.x;
+            // Store safe respawn inset from bridge edges
+            p.lastSafeX = clamp(p.x, g.x + 28, g.x + g.w - p.w - 28);
             p.lastSafeY = p.y;
             break;
           }
         }
-        if (!p.onGround && !(this.keys.has("s") || this.keys.has("arrowdown"))) {
+        if (!p.onGround && !downHeld && p.dropThroughTimer <= 0) {
           for (const pl of this.platforms) {
-            if (p.x + p.w - 4 > pl.x && p.x + 4 < pl.x + pl.w && prevBottom <= pl.y + 14 && p.y + p.h >= pl.y) {
+            if (p.x + p.w - 4 > pl.x && p.x + 4 < pl.x + pl.w && prevBottom <= pl.y + 16 && p.y + p.h >= pl.y) {
               p.y = pl.y - p.h;
               p.vy = 0;
               p.onGround = true;
