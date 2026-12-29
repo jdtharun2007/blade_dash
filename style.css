@@ -483,6 +483,65 @@ body {
   background: linear-gradient(90deg, var(--cyan), var(--magenta));
 }
 
+.dash-combo-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+  padding: 6px 12px 7px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(232, 121, 249, 0.2));
+  border: 1px solid rgba(232, 121, 249, 0.75);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  box-shadow: 0 0 18px rgba(232, 121, 249, 0.32);
+}
+
+.dash-combo-badge.bump {
+  animation: comboKick 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dash-combo-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 62px;
+}
+
+.dash-combo-label {
+  color: var(--purple-bright);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.dash-combo-count {
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.dash-combo-multiplier {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 21px;
+  text-shadow: 0 0 12px var(--magenta);
+  white-space: nowrap;
+}
+
+.dash-combo-timer {
+  flex: 1;
+  height: 3px;
+  min-width: 24px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.dash-combo-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--purple), var(--magenta));
+}
+
 .hud-actions {
   display: flex;
   gap: 7px;

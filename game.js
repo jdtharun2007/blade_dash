@@ -8,6 +8,10 @@
   const GRAVITY = 1950;
   const ZONE_LENGTH = 2650;
   const DASH_ENERGY_PER_DASH = 100;
+  const DASH_COMBO_MULTIPLIER_STEP = 0.25;
+  const MAX_DASH_COMBO_MULTIPLIER = 3;
+  const getDashComboMultiplier = (hitCount) =>
+    Math.min(MAX_DASH_COMBO_MULTIPLIER, 1 + (hitCount - 1) * DASH_COMBO_MULTIPLIER_STEP);
   const STORAGE_BEST = "blade_dash_astral_best_v1";
   const STORAGE_ZONE = "blade_dash_astral_zone_v1";
   const STORAGE_MUTE = "blade_dash_astral_mute_v1";
@@ -159,6 +163,10 @@
     comboRank: $("comboRank"),
     comboHits: $("comboHits"),
     comboFill: $("comboFill"),
+    dashComboBadge: $("dashComboBadge"),
+    dashComboCount: $("dashComboCount"),
+    dashComboMultiplier: $("dashComboMultiplier"),
+    dashComboFill: $("dashComboFill"),
     bossHud: $("bossHud"),
     bossTitle: $("bossTitle"),
     bossSub: $("bossSub"),
@@ -368,6 +376,9 @@
       this.maxCombo = 0;
       this.comboTimer = 0;
       this.comboDur = 3.4;
+      this.dashCombo = 0;
+      this.dashComboTimer = 0;
+      this.dashComboDur = 3.4;
       this.hpTrail = 1;
       this.relicChoices = [];
 
@@ -561,6 +572,8 @@
       this.combo = 0;
       this.maxCombo = 0;
       this.comboTimer = 0;
+      this.dashCombo = 0;
+      this.dashComboTimer = 0;
       this.hpTrail = 1;
 
       this.player = this.makePlayer();
@@ -1303,6 +1316,8 @@
       p.vy = -240;
       this.combo = 0;
       this.comboTimer = 0;
+      this.dashCombo = 0;
+      this.dashComboTimer = 0;
       this.hitstop = 0.065;
       this.flashAlpha = 0.34;
       this.flashColor = "#f43f5e";
@@ -1320,6 +1335,18 @@
       ui.comboBadge.classList.remove("bump");
       void ui.comboBadge.offsetWidth;
       ui.comboBadge.classList.add("bump");
+    }
+
+    rewardDashAttack(x, y, basePoints) {
+      this.dashCombo += 1;
+      this.dashComboTimer = this.dashComboDur;
+      const multiplier = getDashComboMultiplier(this.dashCombo);
+      const points = Math.round(basePoints * multiplier);
+      this.score += points;
+      this.addPopup(x, y, `DASH +${points} · ${multiplier.toFixed(2)}x`, "#67f3ff", 16);
+      ui.dashComboBadge.classList.remove("bump");
+      void ui.dashComboBadge.offsetWidth;
+      ui.dashComboBadge.classList.add("bump");
     }
 
     // ==================== FX HELPERS ====================
@@ -1650,6 +1677,10 @@
         this.comboTimer -= dt;
         if (this.comboTimer <= 0) this.combo = 0;
       }
+      if (this.dashComboTimer > 0) {
+        this.dashComboTimer -= dt;
+        if (this.dashComboTimer <= 0) this.dashCombo = 0;
+      }
 
       p.dashEnergy = Math.min(
         p.maxDashEnergy,
@@ -1705,6 +1736,7 @@
         for (const e of this.enemies) {
           if (!e.dead && !p.dashHits.has(e.id) && rectsOverlap(dashBox, e)) {
             p.dashHits.add(e.id);
+            this.rewardDashAttack(e.x + e.w * 0.5, e.y - 28, 100);
             if (p.dashAttackWindow) {
               this.damageEnemy(e, p.damage * 1.65, p.dashDir, true);
               this.triggerPhantomStrike(e.x + e.w * 0.5, e.y + e.h * 0.45, 250);
@@ -1716,6 +1748,7 @@
         }
         if (this.boss && !this.boss.dead && !p.dashHits.has("boss") && rectsOverlap(dashBox, this.boss)) {
           p.dashHits.add("boss");
+          this.rewardDashAttack(this.boss.x + this.boss.w * 0.5, this.boss.y - 28, 250);
           if (p.dashAttackWindow) {
             this.damageBoss(p.damage * 1.7, p.dashDir);
             this.triggerPhantomStrike(this.boss.x + this.boss.w * 0.5, this.boss.y + this.boss.h * 0.45, 400);
@@ -2291,6 +2324,16 @@
         ui.comboFill.style.width = `${clamp((this.comboTimer / this.comboDur) * 100, 0, 100)}%`;
       } else {
         ui.comboBadge.classList.add("hidden");
+      }
+
+      if (this.dashCombo > 0 && this.dashComboTimer > 0) {
+        ui.dashComboBadge.classList.remove("hidden");
+        ui.dashComboCount.textContent = `${this.dashCombo} HIT`;
+        ui.dashComboMultiplier.textContent = `${getDashComboMultiplier(this.dashCombo).toFixed(2)}x`;
+        ui.dashComboFill.style.width =
+          `${clamp((this.dashComboTimer / this.dashComboDur) * 100, 0, 100)}%`;
+      } else {
+        ui.dashComboBadge.classList.add("hidden");
       }
 
       if (this.boss && !this.boss.dead) {
