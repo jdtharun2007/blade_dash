@@ -17,11 +17,176 @@
   const STORAGE_MUTE = "blade_dash_astral_mute_v1";
 
   const ZONES = [
-    { name: "SHATTERED VIADUCT", boss: "RIFT WARDEN", sub: "ARCHON OF THE VOID" },
-    { name: "ASTRAL SANCTUM", boss: "VEXRA THE HOLLOW", sub: "WEAVER OF ECLIPSE" },
-    { name: "SPIRE OF ECHOES", boss: "MALAKOR, RIFT KNIGHT", sub: "SCION OF OBSIDIAN" },
-    { name: "NEBULA CITADEL", boss: "SERAPH OF ASH", sub: "FALLING STARBORN" },
-    { name: "ABYSSAL THRONE", boss: "SOVEREIGN NULL", sub: "CROWN OF THE RIFT" },
+    {
+      name: "SHATTERED VIADUCT",
+      boss: "RIFT WARDEN",
+      sub: "ARCHON OF THE VOID",
+      gapChance: 0.3,
+      gapMin: 120,
+      gapMax: 160,
+      segmentMin: 500,
+      segmentMax: 740,
+      platformCount: 1,
+      platformWidth: [160, 230],
+      platformHeight: [128, 168],
+      platformChance: 0.78,
+      enemyMin: 1,
+      enemyMax: 2,
+      enemies: ["stalker", "stalker", "acolyte"],
+      hazardChance: 0,
+      palette: {
+        sky: ["#03030c", "#08061c", "#160b35", "#1a0e42", "#070416"],
+        primary: "34, 211, 238",
+        secondary: "168, 85, 247",
+        tertiary: "56, 189, 248",
+        primaryBloom: "rgba(34, 211, 238, 0.2)",
+        secondaryBloom: "rgba(168, 85, 247, 0.26)",
+        farBuilding: "#120c2c",
+        midBuilding: "#100a28",
+        ground: "#191536",
+        platform: "#161134",
+        danger: "#f43f5e",
+        windowA: "rgba(103, 243, 255, 0.52)",
+        windowB: "rgba(192, 132, 252, 0.42)",
+        haze: "rgba(88, 28, 135, 0.16)",
+      },
+    },
+    {
+      name: "ASTRAL SANCTUM",
+      boss: "VEXRA THE HOLLOW",
+      sub: "WEAVER OF ECLIPSE",
+      gapChance: 0.4,
+      gapMin: 130,
+      gapMax: 175,
+      segmentMin: 480,
+      segmentMax: 700,
+      platformCount: 2,
+      platformWidth: [145, 205],
+      platformHeight: [120, 166],
+      platformChance: 0.96,
+      enemyMin: 1,
+      enemyMax: 3,
+      enemies: ["stalker", "acolyte", "acolyte", "sentinel"],
+      hazardChance: 0.12,
+      palette: {
+        sky: ["#050518", "#10103a", "#202064", "#292878", "#07051d"],
+        primary: "129, 140, 248",
+        secondary: "192, 132, 252",
+        tertiary: "56, 189, 248",
+        primaryBloom: "rgba(99, 102, 241, 0.25)",
+        secondaryBloom: "rgba(192, 132, 252, 0.24)",
+        farBuilding: "#11163b",
+        midBuilding: "#0d1234",
+        ground: "#171b43",
+        platform: "#17183e",
+        danger: "#fb7185",
+        windowA: "rgba(165, 180, 252, 0.55)",
+        windowB: "rgba(216, 180, 254, 0.48)",
+        haze: "rgba(79, 70, 229, 0.2)",
+      },
+    },
+    {
+      name: "SPIRE OF ECHOES",
+      boss: "MALAKOR, RIFT KNIGHT",
+      sub: "SCION OF OBSIDIAN",
+      gapChance: 0.46,
+      gapMin: 140,
+      gapMax: 185,
+      segmentMin: 460,
+      segmentMax: 680,
+      platformCount: 2,
+      platformWidth: [125, 185],
+      platformHeight: [122, 176],
+      platformChance: 1,
+      enemyMin: 2,
+      enemyMax: 3,
+      enemies: ["stalker", "sentinel", "acolyte"],
+      hazardChance: 0.24,
+      palette: {
+        sky: ["#100511", "#29091f", "#451027", "#651b2c", "#10050d"],
+        primary: "251, 113, 133",
+        secondary: "249, 115, 22",
+        tertiary: "244, 63, 94",
+        primaryBloom: "rgba(225, 29, 72, 0.25)",
+        secondaryBloom: "rgba(249, 115, 22, 0.2)",
+        farBuilding: "#30101f",
+        midBuilding: "#210b19",
+        ground: "#29111e",
+        platform: "#28111d",
+        danger: "#fb923c",
+        windowA: "rgba(251, 113, 133, 0.58)",
+        windowB: "rgba(251, 146, 60, 0.48)",
+        haze: "rgba(190, 24, 93, 0.19)",
+      },
+    },
+    {
+      name: "NEBULA CITADEL",
+      boss: "SERAPH OF ASH",
+      sub: "FALLING STARBORN",
+      gapChance: 0.52,
+      gapMin: 150,
+      gapMax: 190,
+      segmentMin: 440,
+      segmentMax: 660,
+      platformCount: 3,
+      platformWidth: [112, 172],
+      platformHeight: [118, 184],
+      platformChance: 1,
+      enemyMin: 2,
+      enemyMax: 4,
+      enemies: ["acolyte", "acolyte", "sentinel", "stalker"],
+      hazardChance: 0.34,
+      palette: {
+        sky: ["#021018", "#062535", "#0b3b4a", "#10545a", "#031017"],
+        primary: "45, 212, 191",
+        secondary: "56, 189, 248",
+        tertiary: "74, 222, 128",
+        primaryBloom: "rgba(20, 184, 166, 0.22)",
+        secondaryBloom: "rgba(56, 189, 248, 0.23)",
+        farBuilding: "#0b2833",
+        midBuilding: "#071c28",
+        ground: "#0e2732",
+        platform: "#0b2630",
+        danger: "#facc15",
+        windowA: "rgba(94, 234, 212, 0.56)",
+        windowB: "rgba(125, 211, 252, 0.5)",
+        haze: "rgba(13, 148, 136, 0.2)",
+      },
+    },
+    {
+      name: "ABYSSAL THRONE",
+      boss: "SOVEREIGN NULL",
+      sub: "CROWN OF THE RIFT",
+      gapChance: 0.58,
+      gapMin: 160,
+      gapMax: 200,
+      segmentMin: 420,
+      segmentMax: 640,
+      platformCount: 3,
+      platformWidth: [100, 158],
+      platformHeight: [124, 188],
+      platformChance: 1,
+      enemyMin: 3,
+      enemyMax: 4,
+      enemies: ["sentinel", "sentinel", "acolyte", "stalker"],
+      hazardChance: 0.5,
+      palette: {
+        sky: ["#08040f", "#180816", "#310b1d", "#491021", "#08040d"],
+        primary: "251, 191, 36",
+        secondary: "244, 63, 94",
+        tertiary: "251, 113, 133",
+        primaryBloom: "rgba(225, 29, 72, 0.26)",
+        secondaryBloom: "rgba(251, 191, 36, 0.19)",
+        farBuilding: "#260d19",
+        midBuilding: "#190914",
+        ground: "#211018",
+        platform: "#241019",
+        danger: "#fbbf24",
+        windowA: "rgba(251, 191, 36, 0.56)",
+        windowB: "rgba(251, 113, 133, 0.46)",
+        haze: "rgba(153, 27, 27, 0.22)",
+      },
+    },
   ];
 
   const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
@@ -184,6 +349,11 @@
     relicScreen: $("relicScreen"),
     relicChoices: $("relicChoices"),
     gameOverScreen: $("gameOverScreen"),
+    victoryScreen: $("victoryScreen"),
+    victoryScore: $("victoryScore"),
+    victoryBest: $("victoryBest"),
+    victoryKills: $("victoryKills"),
+    victoryBosses: $("victoryBosses"),
     newBestTag: $("newBestTag"),
     finalScore: $("finalScore"),
     finalBest: $("finalBest"),
@@ -389,6 +559,11 @@
       this.tone(220, 55, 0.8, 0.13, "sawtooth");
       this.tone(440, 110, 0.9, 0.065, "triangle", 0.06);
     }
+    victory() {
+      this.tone(392, 523, 0.28, 0.075, "triangle");
+      this.tone(523, 659, 0.32, 0.08, "triangle", 0.18);
+      this.tone(659, 1046, 0.48, 0.09, "sine", 0.4);
+    }
   }
 
   // ==================== MAIN GAME CLASS ====================
@@ -396,7 +571,7 @@
   class BladeDashAstral {
     constructor() {
       this.sfx = new SoundFX();
-      this.state = "title"; // title | playing | paused | relic | gameover
+      this.state = "title"; // title | playing | paused | relic | gameover | victory
       this.time = 0;
       this.lastTs = 0;
       this.scale = 1;
@@ -455,6 +630,7 @@
       this.platforms = [];
       this.props = [];
       this.crystals = [];
+      this.hazards = [];
       this.enemies = [];
       this.projectiles = [];
       this.pickups = [];
@@ -613,6 +789,7 @@
       this.platforms = [];
       this.props = [];
       this.crystals = [];
+      this.hazards = [];
       this.enemies = [];
       this.projectiles = [];
       this.pickups = [];
@@ -665,6 +842,7 @@
     generateAhead(targetX) {
       while (this.genX < targetX) {
         const distInZone = this.genX - this.zoneStartX;
+        const zoneDef = ZONES[(this.zone - 1) % ZONES.length];
 
         // Build Boss Sanctum arena deck at end of zone
         if (distInZone >= ZONE_LENGTH && !this.bossArenaActive) {
@@ -672,8 +850,8 @@
           this.ground.push({ x: this.genX, y: GROUND_Y, w: sanctumW, h: 240, sanctum: true });
           // Two floating side ledges for vertical boss dodging
           this.platforms.push(
-            { x: this.genX + 260, y: GROUND_Y - 145, w: 190, h: 18 },
-            { x: this.genX + sanctumW - 450, y: GROUND_Y - 145, w: 190, h: 18 }
+            { x: this.genX + 260, y: GROUND_Y - 145, w: 190, h: 18, level: this.zone },
+            { x: this.genX + sanctumW - 450, y: GROUND_Y - 145, w: 190, h: 18, level: this.zone }
           );
           this.props.push(
             { type: "arch", x: this.genX + 180, y: GROUND_Y },
@@ -691,9 +869,11 @@
         }
 
         // Standard viaduct segment + optional astral chasm gap
-        const gap = Math.random() < 0.42 ? randInt(120, 175) : 0;
+        const gap = Math.random() < zoneDef.gapChance
+          ? randInt(zoneDef.gapMin, zoneDef.gapMax)
+          : 0;
         const startX = this.genX + gap;
-        const segW = randInt(460, 740);
+        const segW = randInt(zoneDef.segmentMin, zoneDef.segmentMax);
         this.ground.push({ x: startX, y: GROUND_Y, w: segW, h: 220 });
 
         // Props along bridge
@@ -708,19 +888,31 @@
           hue: Math.random() > 0.5 ? "cyan" : "purple",
         });
 
-        // Elevated floating ruin platform(s)
-        if (segW > 500 && Math.random() < 0.78) {
-          const pw = randInt(160, 230);
-          const px = startX + rand(90, segW - pw - 90);
-          const py = GROUND_Y - randInt(128, 168);
-          this.platforms.push({ x: px, y: py, w: pw, h: 18 });
-          if (Math.random() < 0.65) {
-            this.crystals.push({
-              x: px + pw * 0.5,
-              y: py - 24,
-              hp: 1,
-              color: Math.random() > 0.5 ? "#22d3ee" : "#c084fc",
-            });
+        // Floating platform layouts become narrower and more vertical each level.
+        if (Math.random() < zoneDef.platformChance) {
+          const platformCount = Math.min(
+            zoneDef.platformCount,
+            Math.max(1, Math.floor((segW - 100) / 150))
+          );
+          const margin = 50;
+          const gapBetween = 14;
+          const usableWidth = segW - margin * 2 - gapBetween * (platformCount - 1);
+          const slotWidth = usableWidth / platformCount;
+          for (let i = 0; i < platformCount; i++) {
+            const maxWidth = Math.min(zoneDef.platformWidth[1], slotWidth);
+            const minWidth = Math.min(zoneDef.platformWidth[0], maxWidth);
+            const pw = randInt(minWidth, maxWidth);
+            const px = startX + margin + i * (slotWidth + gapBetween) + rand(0, slotWidth - pw);
+            const py = GROUND_Y - randInt(zoneDef.platformHeight[0], zoneDef.platformHeight[1]);
+            this.platforms.push({ x: px, y: py, w: pw, h: 18, level: this.zone });
+            if (Math.random() < 0.48) {
+              this.crystals.push({
+                x: px + pw * 0.5,
+                y: py - 24,
+                hp: 1,
+                color: zoneDef.palette.windowA,
+              });
+            }
           }
         }
 
@@ -734,15 +926,23 @@
           });
         }
 
+        if (Math.random() < zoneDef.hazardChance) {
+          const w = randInt(42, 72);
+          this.hazards.push({
+            x: startX + rand(100, segW - w - 80),
+            y: GROUND_Y - 22,
+            w,
+            h: 22,
+            triggered: false,
+          });
+        }
+
         // Spawn enemy squad on this segment (skip during title demo)
         if (this.state === "playing") {
-          const count = randInt(1, Math.min(4, 1 + Math.ceil(this.zone * 0.7)));
+          const count = randInt(zoneDef.enemyMin, zoneDef.enemyMax);
           for (let i = 0; i < count; i++) {
-            const ex = startX + rand(120, segW - 80);
-            const roll = Math.random();
-            let type = "stalker";
-            if (roll > 0.66) type = "acolyte";
-            else if (roll > 0.36) type = "sentinel";
+            const ex = startX + 90 + ((i + 0.5) / count) * (segW - 180) + rand(-24, 24);
+            const type = zoneDef.enemies[randInt(0, zoneDef.enemies.length - 1)];
             this.spawnEnemy(type, ex, type === "acolyte" ? GROUND_Y - rand(130, 200) : GROUND_Y - 56);
           }
         }
@@ -859,6 +1059,10 @@
           this.startGame();
           return;
         }
+        if (this.state === "victory" && (k === "enter" || k === " ") && !e.repeat) {
+          this.startGame();
+          return;
+        }
         if (this.state === "relic" && !e.repeat && ["1", "2", "3"].includes(k)) {
           this.pickRelic(parseInt(k, 10) - 1);
           return;
@@ -923,6 +1127,7 @@
       $("resumeBtn").addEventListener("click", () => this.setPaused(false));
       $("restartBtn").addEventListener("click", () => this.startGame());
       $("retryBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
+      $("victoryRetryBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
       $("pauseBtn").addEventListener("click", () => {
         if (this.state === "playing") this.setPaused(true);
         else if (this.state === "paused") this.setPaused(false);
@@ -952,6 +1157,7 @@
       ui.pauseScreen.classList.add("hidden");
       ui.relicScreen.classList.add("hidden");
       ui.gameOverScreen.classList.add("hidden");
+      ui.victoryScreen.classList.add("hidden");
       ui.bossHud.classList.add("hidden");
       ui.hud.classList.remove("hidden");
       ui.touchControls.classList.remove("hidden");
@@ -989,6 +1195,29 @@
       ui.finalKills.textContent = String(this.kills);
       ui.finalBosses.textContent = String(this.bossKilledCount);
       ui.gameOverScreen.classList.remove("hidden");
+    }
+
+    gameComplete() {
+      this.state = "victory";
+      this.sfx.stopMusic();
+      this.sfx.victory();
+      if (this.score > this.bestScore) {
+        this.bestScore = this.score;
+        writeStore(STORAGE_BEST, this.bestScore);
+      }
+      if (this.zone > this.bestZone) {
+        this.bestZone = this.zone;
+        writeStore(STORAGE_ZONE, this.bestZone);
+      }
+      this.syncTitleMeta();
+      ui.victoryScore.textContent = this.score.toLocaleString();
+      ui.victoryBest.textContent = this.bestScore.toLocaleString();
+      ui.victoryKills.textContent = String(this.kills);
+      ui.victoryBosses.textContent = String(this.bossKilledCount);
+      ui.bossHud.classList.add("hidden");
+      ui.hud.classList.add("hidden");
+      ui.touchControls.classList.add("hidden");
+      ui.victoryScreen.classList.remove("hidden");
     }
 
     syncTitleMeta() {
@@ -1372,7 +1601,9 @@
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
         this.projectiles = [];
         setTimeout(() => {
-          if (this.state === "playing") this.openRelics();
+          if (this.state !== "playing") return;
+          if (this.zone >= ZONES.length) this.gameComplete();
+          else this.openRelics();
         }, 850);
       }
     }
@@ -1977,6 +2208,7 @@
           this.spawnRing(p.x + p.w * 0.5, p.y + p.h * 0.5, 10, 70, "#c084fc", 0.35, 3);
         }
       }
+      this.updateHazards();
 
       // Landing squash & dust burst
       if (p.onGround && !p.wasOnGround) {
@@ -2145,6 +2377,21 @@
         }
       }
       this.enemies = this.enemies.filter((e) => !e.dead);
+    }
+
+    updateHazards() {
+      const p = this.player;
+      const playerBox = { x: p.x + 4, y: p.y + 4, w: p.w - 8, h: p.h - 8 };
+      for (const hazard of this.hazards) {
+        if (rectsOverlap(playerBox, hazard)) {
+          if (!hazard.triggered) {
+            hazard.triggered = true;
+            this.damagePlayer(12 + (this.zone - 3) * 4, hazard.x + hazard.w * 0.5);
+          }
+        } else {
+          hazard.triggered = false;
+        }
+      }
     }
 
     updateBoss(dt) {
@@ -2426,6 +2673,7 @@
 
       this.drawProps();
       this.drawTerrain();
+      this.drawHazards();
       this.drawCrystals();
       this.drawPickups();
       this.drawPillars();
@@ -2458,28 +2706,62 @@
     }
 
     drawSkyAndParallax() {
+      const palette = ZONES[(this.zone - 1) % ZONES.length].palette;
       // ---- LAYER 0: Midnight cyberpunk sky & horizon bloom ----
       const sky = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-      sky.addColorStop(0, "#03030c");
-      sky.addColorStop(0.32, "#08061c");
-      sky.addColorStop(0.64, "#160b35");
-      sky.addColorStop(0.86, "#1a0e42");
-      sky.addColorStop(1, "#070416");
+      sky.addColorStop(0, palette.sky[0]);
+      sky.addColorStop(0.32, palette.sky[1]);
+      sky.addColorStop(0.64, palette.sky[2]);
+      sky.addColorStop(0.86, palette.sky[3]);
+      sky.addColorStop(1, palette.sky[4]);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, this.viewW, WORLD_H);
 
       // Soft horizon neon atmospheric blooms
       const neb1 = ctx.createRadialGradient(this.viewW * 0.22, 440, 20, this.viewW * 0.22, 440, 480);
-      neb1.addColorStop(0, "rgba(168, 85, 247, 0.26)");
+      neb1.addColorStop(0, palette.secondaryBloom);
       neb1.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = neb1;
       ctx.fillRect(0, 0, this.viewW, WORLD_H);
 
       const neb2 = ctx.createRadialGradient(this.viewW * 0.76, 390, 20, this.viewW * 0.76, 390, 500);
-      neb2.addColorStop(0, "rgba(34, 211, 238, 0.2)");
+      neb2.addColorStop(0, palette.primaryBloom);
       neb2.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = neb2;
       ctx.fillRect(0, 0, this.viewW, WORLD_H);
+
+      if (this.zone === 2) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(${palette.secondary}, 0.22)`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 12, 24, 12]);
+        ctx.beginPath();
+        ctx.ellipse(this.viewW * 0.68, 148, 260, 100, -0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      } else if (this.zone === 4) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 46;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = palette.primaryBloom;
+        for (let i = 0; i < 3; i++) {
+          const y = 110 + i * 58;
+          ctx.beginPath();
+          ctx.moveTo(-80, y);
+          ctx.bezierCurveTo(
+            this.viewW * 0.22,
+            y - 100 + Math.sin(this.time * 0.32 + i) * 28,
+            this.viewW * 0.62,
+            y + 100 + Math.cos(this.time * 0.24 + i) * 24,
+            this.viewW + 80,
+            y - 18
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       // Twinkling stars (0.03x parallax)
       for (const s of this.stars) {
@@ -2495,9 +2777,9 @@
 
       // Sweeping skyline searchlights
       const beamSpecs = [
-        { bx: this.viewW * 0.18, col: "rgba(34, 211, 238, 0.085)", phase: 0, speed: 0.34, amp: 0.28 },
-        { bx: this.viewW * 0.54, col: "rgba(168, 85, 247, 0.085)", phase: 2.1, speed: 0.27, amp: 0.32 },
-        { bx: this.viewW * 0.84, col: "rgba(56, 189, 248, 0.075)", phase: 4.0, speed: 0.3, amp: 0.26 },
+        { bx: this.viewW * 0.18, col: `rgba(${palette.primary}, 0.085)`, phase: 0, speed: 0.34, amp: 0.28 },
+        { bx: this.viewW * 0.54, col: `rgba(${palette.secondary}, 0.085)`, phase: 2.1, speed: 0.27, amp: 0.32 },
+        { bx: this.viewW * 0.84, col: `rgba(${palette.tertiary}, 0.075)`, phase: 4.0, speed: 0.3, amp: 0.26 },
       ];
       for (const bm of beamSpecs) {
         const ang = -Math.PI * 0.5 + Math.sin(this.time * bm.speed + bm.phase) * bm.amp;
@@ -2519,8 +2801,8 @@
       const mx = this.viewW * 0.68;
       const my = 148;
       const corona = ctx.createRadialGradient(mx, my, 46, mx, my, 215);
-      corona.addColorStop(0, "rgba(34, 211, 238, 0.38)");
-      corona.addColorStop(0.35, "rgba(168, 85, 247, 0.2)");
+      corona.addColorStop(0, palette.primaryBloom);
+      corona.addColorStop(0.35, palette.secondaryBloom);
       corona.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = corona;
       ctx.beginPath();
@@ -2531,7 +2813,7 @@
       ctx.save();
       ctx.translate(mx, my);
       ctx.rotate(this.time * 0.04);
-      ctx.strokeStyle = "rgba(103, 243, 255, 0.26)";
+      ctx.strokeStyle = `rgba(${palette.primary}, 0.26)`;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([28, 18, 8, 18]);
       ctx.beginPath();
@@ -2540,12 +2822,12 @@
       ctx.setLineDash([]);
       ctx.restore();
 
-      ctx.strokeStyle = "rgba(103, 243, 255, 0.72)";
+      ctx.strokeStyle = `rgba(${palette.primary}, 0.72)`;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(mx, my, 62, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = "#060414";
+      ctx.fillStyle = palette.sky[0];
       ctx.beginPath();
       ctx.arc(mx, my, 59.5, 0, Math.PI * 2);
       ctx.fill();
@@ -2566,7 +2848,7 @@
 
         // Building silhouette
         const bGrad = ctx.createLinearGradient(0, by, 0, GROUND_Y + 40);
-        bGrad.addColorStop(0, "#120c2c");
+        bGrad.addColorStop(0, palette.farBuilding);
         bGrad.addColorStop(0.65, "#0d0923");
         bGrad.addColorStop(1, "#09061b");
         ctx.fillStyle = bGrad;
@@ -2595,13 +2877,17 @@
 
         // Subtle vertical neon edge trim on megatowers
         if (h2 > 0.52) {
-          ctx.fillStyle = h1 > 0.5 ? "rgba(34, 211, 238, 0.24)" : "rgba(168, 85, 247, 0.26)";
+          ctx.fillStyle = h1 > 0.5
+            ? `rgba(${palette.primary}, 0.24)`
+            : `rgba(${palette.secondary}, 0.26)`;
           ctx.fillRect(bx + 4, by + 16, 2, bh - 40);
           if (h3 > 0.45) ctx.fillRect(bx + bw - 6, by + 16, 2, bh - 40);
         }
 
         // Distant faint window bands
-        ctx.fillStyle = h1 > 0.45 ? "rgba(56, 189, 248, 0.14)" : "rgba(192, 132, 252, 0.14)";
+        ctx.fillStyle = h1 > 0.45
+          ? `rgba(${palette.tertiary}, 0.14)`
+          : `rgba(${palette.secondary}, 0.14)`;
         for (let wy = by + 28; wy < GROUND_Y - 12; wy += 22) {
           if (this.cityHash(i * 19 + wy * 0.13) > 0.42) {
             ctx.fillRect(bx + 12, wy, bw - 24, 3);
@@ -2612,8 +2898,8 @@
       // Atmospheric haze separating far skyline from mid city
       const haze1 = ctx.createLinearGradient(0, GROUND_Y - 260, 0, GROUND_Y + 40);
       haze1.addColorStop(0, "rgba(18, 10, 42, 0)");
-      haze1.addColorStop(0.75, "rgba(88, 28, 135, 0.16)");
-      haze1.addColorStop(1, "rgba(14, 116, 144, 0.2)");
+      haze1.addColorStop(0.75, palette.haze);
+      haze1.addColorStop(1, `rgba(${palette.primary}, 0.2)`);
       ctx.fillStyle = haze1;
       ctx.fillRect(0, GROUND_Y - 260, this.viewW, 300);
 
@@ -2647,13 +2933,15 @@
         const by = GROUND_Y - bh + 35;
 
         const mGrad = ctx.createLinearGradient(0, by, 0, GROUND_Y + 60);
-        mGrad.addColorStop(0, "#100a28");
-        mGrad.addColorStop(1, "#070416");
+        mGrad.addColorStop(0, palette.midBuilding);
+        mGrad.addColorStop(1, palette.sky[4]);
         ctx.fillStyle = mGrad;
         ctx.fillRect(bx, by, bw, bh + 180);
 
         // Glowing roofline neon bar
-        const roofCol = r3 > 0.5 ? "rgba(34, 211, 238, 0.55)" : "rgba(232, 121, 249, 0.5)";
+        const roofCol = r3 > 0.5
+          ? `rgba(${palette.primary}, 0.55)`
+          : `rgba(${palette.secondary}, 0.5)`;
         ctx.fillStyle = roofCol;
         ctx.fillRect(bx, by, bw, 2.5);
 
@@ -2665,10 +2953,10 @@
             if (wHash > 0.58) {
               ctx.fillStyle =
                 wHash > 0.87
-                  ? "rgba(103, 243, 255, 0.52)"
+                  ? palette.windowA
                   : wHash > 0.72
-                    ? "rgba(192, 132, 252, 0.42)"
-                    : "rgba(59, 130, 246, 0.32)";
+                    ? palette.windowB
+                    : `rgba(${palette.tertiary}, 0.32)`;
               ctx.fillRect(bx + 12 + c * 16, wy, 9, 5);
             }
           }
@@ -2685,7 +2973,9 @@
 
           // Soft billboard glow wash
           const bGlow = ctx.createRadialGradient(sx + signW * 0.5, sy + signH * 0.5, 4, sx + signW * 0.5, sy + signH * 0.5, 68);
-          bGlow.addColorStop(0, isCyan ? `rgba(34, 211, 238, ${0.22 * flicker})` : `rgba(232, 121, 249, ${0.22 * flicker})`);
+          bGlow.addColorStop(0, isCyan
+            ? `rgba(${palette.primary}, ${0.22 * flicker})`
+            : `rgba(${palette.secondary}, ${0.22 * flicker})`);
           bGlow.addColorStop(1, "rgba(0,0,0,0)");
           ctx.fillStyle = bGlow;
           ctx.beginPath();
@@ -2695,12 +2985,14 @@
           // Frame
           ctx.fillStyle = isCyan ? "rgba(8, 51, 68, 0.78)" : "rgba(59, 7, 100, 0.78)";
           ctx.fillRect(sx, sy, signW, signH);
-          ctx.strokeStyle = isCyan ? `rgba(103, 243, 255, ${0.8 * flicker})` : `rgba(240, 171, 252, ${0.8 * flicker})`;
+          ctx.strokeStyle = isCyan
+            ? `rgba(${palette.primary}, ${0.8 * flicker})`
+            : `rgba(${palette.secondary}, ${0.8 * flicker})`;
           ctx.lineWidth = 1.6;
           ctx.strokeRect(sx, sy, signW, signH);
 
           // Minimal futuristic glyph bars & scanline
-          ctx.fillStyle = isCyan ? "rgba(165, 243, 252, 0.85)" : "rgba(245, 208, 254, 0.85)";
+          ctx.fillStyle = isCyan ? palette.windowA : palette.windowB;
           ctx.fillRect(sx + 10, sy + 10, signW * 0.58, 3.5);
           ctx.fillRect(sx + 10, sy + 18, signW * 0.36, 3);
           ctx.fillRect(sx + 10, sy + 26, signW * 0.7, 2.5);
@@ -2722,26 +3014,51 @@
         ctx.fillRect(sx + 34, 412, nearStep - 34, 18);
 
         // Glowing recessed transit monorail line
-        ctx.fillStyle = "rgba(34, 211, 238, 0.24)";
+        ctx.fillStyle = `rgba(${palette.primary}, 0.24)`;
         ctx.fillRect(sx + 34, 414, nearStep - 34, 2.5);
-        ctx.fillStyle = "rgba(168, 85, 247, 0.3)";
+        ctx.fillStyle = `rgba(${palette.secondary}, 0.3)`;
         ctx.fillRect(sx + 15, 282, 4, WORLD_H - 282);
 
         // Occasional sleek glowing transit pod streaking across mid-bridge
         const podX = sx + ((this.time * 260 + Math.abs(x) * 0.4) % (nearStep * 2)) - 80;
         if (podX > sx - 40 && podX < sx + nearStep + 40) {
-          ctx.fillStyle = "#22d3ee";
+          ctx.fillStyle = palette.windowA;
           ctx.fillRect(podX, 405, 58, 6);
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(podX + 46, 406, 10, 4);
         }
       }
 
+      if (this.zone === 3 || this.zone === 5) {
+        const step = this.zone === 3 ? 250 : 205;
+        const offset = (this.camX * 0.08) % step;
+        const first = Math.floor(this.camX * 0.08 / step);
+        ctx.save();
+        ctx.fillStyle = this.zone === 3 ? "rgba(16, 5, 14, 0.72)" : "rgba(9, 4, 11, 0.82)";
+        ctx.strokeStyle = `rgba(${palette.secondary}, 0.32)`;
+        ctx.lineWidth = 1.5;
+        for (let i = -1; i < Math.ceil(this.viewW / step) + 2; i++) {
+          const x = i * step - offset;
+          const h = 170 + this.cityHash(first + i * 2.3) * 190;
+          const w = 34 + this.cityHash(first + i * 5.1) * 48;
+          ctx.beginPath();
+          ctx.moveTo(x - w, GROUND_Y + 20);
+          ctx.lineTo(x - w * 0.3, GROUND_Y - h * 0.78);
+          ctx.lineTo(x, GROUND_Y - h);
+          ctx.lineTo(x + w * 0.35, GROUND_Y - h * 0.7);
+          ctx.lineTo(x + w, GROUND_Y + 20);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // Glowing abyssal city floor mist rising between skyway gaps
       const mist = ctx.createLinearGradient(0, GROUND_Y - 120, 0, WORLD_H);
-      mist.addColorStop(0, "rgba(168, 85, 247, 0)");
-      mist.addColorStop(0.55, "rgba(88, 28, 135, 0.24)");
-      mist.addColorStop(1, "rgba(34, 211, 238, 0.26)");
+      mist.addColorStop(0, `rgba(${palette.secondary}, 0)`);
+      mist.addColorStop(0.55, palette.haze);
+      mist.addColorStop(1, `rgba(${palette.primary}, 0.26)`);
       ctx.fillStyle = mist;
       ctx.fillRect(0, GROUND_Y - 120, this.viewW, WORLD_H - GROUND_Y + 120);
     }
@@ -2840,26 +3157,27 @@
     }
 
     drawTerrain() {
+      const palette = ZONES[(this.zone - 1) % ZONES.length].palette;
       // Solid futuristic skyway deck segments
       for (const g of this.ground) {
         if (g.x + g.w < this.camX - 40 || g.x > this.camX + this.viewW + 40) continue;
         const grad = ctx.createLinearGradient(0, g.y, 0, g.y + g.h);
-        grad.addColorStop(0, "#191536");
-        grad.addColorStop(0.18, "#100c26");
+        grad.addColorStop(0, palette.ground);
+        grad.addColorStop(0.18, palette.midBuilding);
         grad.addColorStop(1, "#05030e");
         ctx.fillStyle = grad;
         ctx.fillRect(g.x, g.y, g.w, g.h);
 
         // Glowing neon curb LED strip
         const edgeGrad = ctx.createLinearGradient(g.x, 0, g.x + g.w, 0);
-        edgeGrad.addColorStop(0, "#22d3ee");
-        edgeGrad.addColorStop(0.5, g.sanctum ? "#e879f9" : "#a855f7");
-        edgeGrad.addColorStop(1, "#22d3ee");
+        edgeGrad.addColorStop(0, `rgb(${palette.primary})`);
+        edgeGrad.addColorStop(0.5, `rgb(${palette.secondary})`);
+        edgeGrad.addColorStop(1, `rgb(${palette.primary})`);
         ctx.fillStyle = edgeGrad;
         ctx.fillRect(g.x, g.y, g.w, 4);
 
         // Soft downward ambient glow just below curb
-        ctx.fillStyle = g.sanctum ? "rgba(232, 121, 249, 0.12)" : "rgba(34, 211, 238, 0.12)";
+        ctx.fillStyle = `rgba(${palette.primary}, 0.12)`;
         ctx.fillRect(g.x, g.y + 4, g.w, 12);
 
         // High-tech deck armor panel seams & recessed lights
@@ -2879,17 +3197,19 @@
           ctx.strokeStyle = "rgba(6, 4, 18, 0.78)";
 
           if (Math.abs(Math.round(sx)) % 128 === 0) {
-            ctx.fillStyle = Math.abs(Math.round(sx)) % 256 === 0 ? "rgba(34, 211, 238, 0.45)" : "rgba(168, 85, 247, 0.45)";
+            ctx.fillStyle = Math.abs(Math.round(sx)) % 256 === 0
+              ? `rgba(${palette.primary}, 0.45)`
+              : `rgba(${palette.secondary}, 0.45)`;
             ctx.fillRect(sx - 44, g.y + 18, 22, 3.5);
           }
         }
 
         // Bottom girder beam
-        ctx.fillStyle = "rgba(34, 211, 238, 0.15)";
+        ctx.fillStyle = `rgba(${palette.primary}, 0.15)`;
         ctx.fillRect(g.x, g.y + 44, g.w, 2);
 
         // Glowing hazard trim at chasm edges
-        ctx.fillStyle = "#e879f9";
+        ctx.fillStyle = `rgb(${palette.secondary})`;
         ctx.fillRect(g.x, g.y + 4, 10, 6);
         ctx.fillRect(g.x + g.w - 10, g.y + 4, 10, 6);
       }
@@ -2903,8 +3223,8 @@
         const thrX = [pl.x + 28, pl.x + pl.w - 28];
         for (const tx of thrX) {
           const tGlow = ctx.createLinearGradient(tx, pl.y + pl.h, tx, pl.y + pl.h + 44);
-          tGlow.addColorStop(0, `rgba(34, 211, 238, ${0.46 * pulse})`);
-          tGlow.addColorStop(0.5, `rgba(168, 85, 247, ${0.2 * pulse})`);
+          tGlow.addColorStop(0, `rgba(${palette.primary}, ${0.46 * pulse})`);
+          tGlow.addColorStop(0.5, `rgba(${palette.secondary}, ${0.2 * pulse})`);
           tGlow.addColorStop(1, "rgba(0,0,0,0)");
           ctx.fillStyle = tGlow;
           ctx.beginPath();
@@ -2917,7 +3237,7 @@
         }
 
         // Sleek chamfered steel hover deck
-        ctx.fillStyle = "#161134";
+        ctx.fillStyle = palette.platform;
         ctx.beginPath();
         ctx.moveTo(pl.x, pl.y);
         ctx.lineTo(pl.x + pl.w, pl.y);
@@ -2925,17 +3245,43 @@
         ctx.lineTo(pl.x + 12, pl.y + pl.h + 4);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+        ctx.strokeStyle = `rgba(${palette.secondary}, 0.55)`;
         ctx.lineWidth = 1.4;
         ctx.stroke();
 
         // Top cyan energy deck edge
-        ctx.fillStyle = "#22d3ee";
+        ctx.fillStyle = `rgb(${palette.primary})`;
         ctx.fillRect(pl.x, pl.y, pl.w, 3.5);
         // Center status lights
-        ctx.fillStyle = "rgba(232, 121, 249, 0.75)";
+        ctx.fillStyle = `rgba(${palette.secondary}, 0.75)`;
         ctx.fillRect(pl.x + pl.w * 0.5 - 18, pl.y + 9, 36, 3);
       }
+    }
+
+    drawHazards() {
+      const palette = ZONES[(this.zone - 1) % ZONES.length].palette;
+      ctx.save();
+      ctx.fillStyle = palette.danger;
+      ctx.strokeStyle = palette.danger;
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = palette.danger;
+      ctx.shadowBlur = 12;
+      for (const hazard of this.hazards) {
+        if (hazard.x + hazard.w < this.camX - 40 || hazard.x > this.camX + this.viewW + 40) continue;
+        const spikeWidth = 14;
+        for (let x = hazard.x; x < hazard.x + hazard.w; x += spikeWidth) {
+          ctx.beginPath();
+          ctx.moveTo(x, hazard.y + hazard.h);
+          ctx.lineTo(Math.min(x + spikeWidth * 0.5, hazard.x + hazard.w), hazard.y);
+          ctx.lineTo(Math.min(x + spikeWidth, hazard.x + hazard.w), hazard.y + hazard.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.globalAlpha = 0.75;
+        ctx.fillRect(hazard.x, hazard.y + hazard.h - 2, hazard.w, 3);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
     }
 
     drawCrystals() {

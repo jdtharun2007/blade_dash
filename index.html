@@ -231,6 +231,35 @@
       </div>
     </section>
 
+    <!-- Five-Level Victory Overlay -->
+    <section id="victoryScreen" class="overlay hidden">
+      <div class="modal-card compact-card victory-card">
+        <div class="emblem-text">THE RIFT IS SEALED</div>
+        <h2 class="modal-title victory-title">VICTORY</h2>
+        <p class="victory-copy">All five realms have fallen silent.</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span id="victoryScore" class="stat-val cyan">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST</span>
+            <span id="victoryBest" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SLAIN</span>
+            <span id="victoryKills" class="stat-val purple">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BOSSES</span>
+            <span id="victoryBosses" class="stat-val">0</span>
+          </div>
+        </div>
+        <button id="victoryRetryBtn" class="primary-btn" type="button"><span>PLAY AGAIN</span></button>
+        <div class="modal-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd></div>
+      </div>
+    </section>
+
     <!-- Game Over Overlay -->
     <section id="gameOverScreen" class="overlay hidden">
       <div class="modal-card compact-card">
