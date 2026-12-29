@@ -318,6 +318,35 @@
       </div>
     </section>
 
+    <!-- Level Completion Overlay -->
+    <section id="levelCompleteScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelCompleteTitle">
+      <div class="modal-card compact-card completion-card">
+        <div class="emblem-text">WARDEN VANQUISHED</div>
+        <h2 id="levelCompleteTitle" class="modal-title victory-title">LEVEL I COMPLETE</h2>
+        <p class="victory-copy">Claim a relic to continue into the next realm.</p>
+        <div class="stats-grid completion-stats">
+          <div class="stat-box">
+            <span class="stat-label">TOTAL SCORE</span>
+            <span id="levelCompleteScore" class="stat-val cyan">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ENEMIES DEFEATED</span>
+            <span id="levelCompleteKills" class="stat-val purple">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">HIGHEST COMBO</span>
+            <span id="levelCompleteCombo" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LEVEL TIME</span>
+            <span id="levelCompleteTime" class="stat-val">0:00</span>
+          </div>
+        </div>
+        <button id="levelCompleteContinueBtn" class="primary-btn" type="button"><span>CONTINUE</span></button>
+        <div class="modal-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd></div>
+      </div>
+    </section>
+
     <!-- Relic Upgrade Overlay (After Boss Victory) -->
     <section id="relicScreen" class="overlay hidden">
       <div class="modal-card relic-card">
@@ -328,28 +357,28 @@
       </div>
     </section>
 
-    <!-- Five-Level Victory Overlay -->
-    <section id="victoryScreen" class="overlay hidden">
+    <!-- Final Victory Overlay -->
+    <section id="victoryScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
       <div class="modal-card compact-card victory-card">
         <div class="emblem-text">THE RIFT IS SEALED</div>
-        <h2 class="modal-title victory-title">VICTORY</h2>
+        <h2 id="victoryTitle" class="modal-title victory-title">FINAL VICTORY</h2>
         <p class="victory-copy">All five realms have fallen silent.</p>
-        <div class="stats-grid">
+        <div class="stats-grid completion-stats">
           <div class="stat-box">
-            <span class="stat-label">SCORE</span>
+            <span class="stat-label">TOTAL SCORE</span>
             <span id="victoryScore" class="stat-val cyan">0</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">BEST</span>
-            <span id="victoryBest" class="stat-val">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SLAIN</span>
+            <span class="stat-label">ENEMIES DEFEATED</span>
             <span id="victoryKills" class="stat-val purple">0</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">BOSSES</span>
-            <span id="victoryBosses" class="stat-val">0</span>
+            <span class="stat-label">HIGHEST COMBO</span>
+            <span id="victoryCombo" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">COMPLETION TIME</span>
+            <span id="victoryTime" class="stat-val">0:00</span>
           </div>
         </div>
         <button id="victoryRetryBtn" class="primary-btn" type="button"><span>PLAY AGAIN</span></button>

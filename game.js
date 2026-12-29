@@ -347,14 +347,20 @@
     titleBestValue: $("titleBestValue"),
     titleBestZone: $("titleBestZone"),
     pauseScreen: $("pauseScreen"),
+    levelCompleteScreen: $("levelCompleteScreen"),
+    levelCompleteTitle: $("levelCompleteTitle"),
+    levelCompleteScore: $("levelCompleteScore"),
+    levelCompleteKills: $("levelCompleteKills"),
+    levelCompleteCombo: $("levelCompleteCombo"),
+    levelCompleteTime: $("levelCompleteTime"),
     relicScreen: $("relicScreen"),
     relicChoices: $("relicChoices"),
     gameOverScreen: $("gameOverScreen"),
     victoryScreen: $("victoryScreen"),
     victoryScore: $("victoryScore"),
-    victoryBest: $("victoryBest"),
     victoryKills: $("victoryKills"),
-    victoryBosses: $("victoryBosses"),
+    victoryCombo: $("victoryCombo"),
+    victoryTime: $("victoryTime"),
     newBestTag: $("newBestTag"),
     finalScore: $("finalScore"),
     finalBest: $("finalBest"),
@@ -596,11 +602,16 @@
   class BladeDashAstral {
     constructor() {
       this.sfx = new SoundFX();
-      this.state = "title"; // title | playing | paused | relic | gameover | victory
+      this.state = "title"; // title | playing | paused | levelcomplete | relic | gameover | victory
       this.menuPanel = null;
       this.menuReturnFocus = null;
       this.time = 0;
       this.lastTs = 0;
+      this.runElapsedMs = 0;
+      this.runSegmentStartedAt = null;
+      this.zoneStartElapsedMs = 0;
+      this.bossDefeatTimer = null;
+      this.pendingBossCompletion = false;
       this.scale = 1;
       this.viewW = 1280;
       this.viewH = WORLD_H;
@@ -1072,7 +1083,10 @@
         const k = e.key.toLowerCase();
         const code = e.code;
         const focusedControl = e.target instanceof HTMLElement && e.target.matches("button, input");
-        const allowControlKeys = focusedControl && (this.state === "title" || this.state === "paused" || this.menuPanel);
+        const allowControlKeys = focusedControl && (
+          this.state === "title" || this.state === "paused" || this.state === "levelcomplete" ||
+          this.state === "gameover" || this.state === "victory" || this.menuPanel
+        );
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) && !allowControlKeys) {
           e.preventDefault();
         }
@@ -1118,15 +1132,27 @@
             first.focus();
           }
         }
+        if (this.state === "levelcomplete" && k === "tab") {
+          e.preventDefault();
+          $("levelCompleteContinueBtn").focus();
+        }
+        if (this.state === "victory" && k === "tab") {
+          e.preventDefault();
+          $("victoryRetryBtn").focus();
+        }
         if (this.state === "title" && (k === "enter" || k === " ") && !e.repeat && !focusedControl) {
           this.startGame();
           return;
         }
-        if (this.state === "gameover" && (k === "enter" || k === " ") && !e.repeat) {
+        if (this.state === "levelcomplete" && (k === "enter" || k === " ") && !e.repeat && !focusedControl) {
+          this.openRelics();
+          return;
+        }
+        if (this.state === "gameover" && (k === "enter" || k === " ") && !e.repeat && !focusedControl) {
           this.startGame();
           return;
         }
-        if (this.state === "victory" && (k === "enter" || k === " ") && !e.repeat) {
+        if (this.state === "victory" && (k === "enter" || k === " ") && !e.repeat && !focusedControl) {
           this.startGame();
           return;
         }
@@ -1208,6 +1234,7 @@
       $("pauseSettingsBtn").addEventListener("click", () => this.openMenuPanel("settings", $("pauseSettingsBtn")));
       $("mainMenuBtn").addEventListener("click", () => this.returnToTitle());
       $("retryBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
+      $("levelCompleteContinueBtn").addEventListener("click", () => this.openRelics());
       $("victoryRetryBtn").addEventListener("click", () => { this.sfx.unlock(); this.startGame(); });
       $("pauseBtn").addEventListener("click", () => {
         if (this.state === "playing") this.setPaused(true);
@@ -1254,10 +1281,15 @@
 
     returnToTitle() {
       this.closeMenuPanel(false);
+      clearTimeout(this.bossDefeatTimer);
+      this.bossDefeatTimer = null;
+      this.pendingBossCompletion = false;
+      this.freezeRunClock();
       this.state = "title";
       this.keys.clear();
       this.sfx.stopMusic();
       ui.pauseScreen.classList.add("hidden");
+      ui.levelCompleteScreen.classList.add("hidden");
       ui.relicScreen.classList.add("hidden");
       ui.gameOverScreen.classList.add("hidden");
       ui.victoryScreen.classList.add("hidden");
@@ -1298,11 +1330,18 @@
 
     startGame() {
       this.closeMenuPanel(false);
+      clearTimeout(this.bossDefeatTimer);
+      this.bossDefeatTimer = null;
+      this.pendingBossCompletion = false;
+      this.runElapsedMs = 0;
+      this.runSegmentStartedAt = performance.now();
+      this.zoneStartElapsedMs = 0;
       this.state = "playing";
       this.resetWorld(false);
       this.sfx.startMusic();
       ui.titleScreen.classList.add("hidden");
       ui.pauseScreen.classList.add("hidden");
+      ui.levelCompleteScreen.classList.add("hidden");
       ui.relicScreen.classList.add("hidden");
       ui.gameOverScreen.classList.add("hidden");
       ui.victoryScreen.classList.add("hidden");
@@ -1317,11 +1356,46 @@
     setPaused(paused) {
       this.state = paused ? "paused" : "playing";
       ui.pauseScreen.classList.toggle("hidden", !paused);
+      if (paused) this.freezeRunClock();
       this.keys.clear();
+      if (!paused && this.pendingBossCompletion) {
+        this.pendingBossCompletion = false;
+        this.finishBossDefeat();
+        return;
+      }
+      if (!paused) this.resumeRunClock();
       $(paused ? "resumeBtn" : "pauseBtn").focus();
     }
 
+    getRunElapsedMs() {
+      return this.runElapsedMs + (
+        this.runSegmentStartedAt === null ? 0 : performance.now() - this.runSegmentStartedAt
+      );
+    }
+
+    freezeRunClock() {
+      if (this.runSegmentStartedAt === null) return;
+      this.runElapsedMs += performance.now() - this.runSegmentStartedAt;
+      this.runSegmentStartedAt = null;
+    }
+
+    resumeRunClock() {
+      if (this.runSegmentStartedAt === null) this.runSegmentStartedAt = performance.now();
+    }
+
+    formatDuration(milliseconds) {
+      const totalSeconds = Math.floor(milliseconds / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const twoDigits = (value) => String(value).padStart(2, "0");
+      return hours > 0
+        ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}`
+        : `${twoDigits(minutes)}:${twoDigits(seconds)}`;
+    }
+
     gameOver() {
+      this.freezeRunClock();
       this.state = "gameover";
       this.sfx.stopMusic();
       this.sfx.gameOver();
@@ -1336,6 +1410,7 @@
       }
       this.syncTitleMeta();
       ui.bossHud.classList.add("hidden");
+      ui.levelCompleteScreen.classList.add("hidden");
       ui.newBestTag.classList.toggle("hidden", !isNew);
       ui.finalScore.textContent = this.score.toLocaleString();
       ui.finalBest.textContent = this.bestScore.toLocaleString();
@@ -1347,6 +1422,7 @@
     }
 
     gameComplete() {
+      this.freezeRunClock();
       this.state = "victory";
       this.sfx.stopMusic();
       this.sfx.victory();
@@ -1360,13 +1436,34 @@
       }
       this.syncTitleMeta();
       ui.victoryScore.textContent = this.score.toLocaleString();
-      ui.victoryBest.textContent = this.bestScore.toLocaleString();
       ui.victoryKills.textContent = String(this.kills);
-      ui.victoryBosses.textContent = String(this.bossKilledCount);
+      ui.victoryCombo.textContent = String(this.maxCombo);
+      ui.victoryTime.textContent = this.formatDuration(this.getRunElapsedMs());
       ui.bossHud.classList.add("hidden");
       ui.hud.classList.add("hidden");
       ui.touchControls.classList.add("hidden");
+      ui.levelCompleteScreen.classList.add("hidden");
       ui.victoryScreen.classList.remove("hidden");
+      $("victoryRetryBtn").focus();
+    }
+
+    showLevelComplete() {
+      this.freezeRunClock();
+      this.state = "levelcomplete";
+      ui.levelCompleteTitle.textContent = `LEVEL ${toRoman(this.zone)} COMPLETE`;
+      ui.levelCompleteScore.textContent = this.score.toLocaleString();
+      ui.levelCompleteKills.textContent = String(this.kills);
+      ui.levelCompleteCombo.textContent = String(this.maxCombo);
+      ui.levelCompleteTime.textContent = this.formatDuration(
+        this.getRunElapsedMs() - this.zoneStartElapsedMs
+      );
+      ui.levelCompleteScreen.classList.remove("hidden");
+      $("levelCompleteContinueBtn").focus();
+    }
+
+    finishBossDefeat() {
+      if (this.zone >= ZONES.length) this.gameComplete();
+      else this.showLevelComplete();
     }
 
     syncTitleMeta() {
@@ -1388,7 +1485,9 @@
     }
 
     openRelics() {
+      this.freezeRunClock();
       this.state = "relic";
+      ui.levelCompleteScreen.classList.add("hidden");
       const pool = [...RELICS];
       this.relicChoices = [];
       while (this.relicChoices.length < 3 && pool.length) {
@@ -1409,6 +1508,8 @@
         ui.relicChoices.appendChild(b);
       });
       ui.relicScreen.classList.remove("hidden");
+      const firstChoice = ui.relicChoices.querySelector("button");
+      if (firstChoice) firstChoice.focus();
     }
 
     pickRelic(idx) {
@@ -1429,6 +1530,8 @@
       this.bossArenaActive = false;
       this.bossTriggerX = null;
       this.state = "playing";
+      this.zoneStartElapsedMs = this.getRunElapsedMs();
+      this.resumeRunClock();
       const zDef = ZONES[(this.zone - 1) % ZONES.length];
       this.generateAhead(this.player.x + 2000);
       this.showBanner(`ZONE ${toRoman(this.zone)}`, zDef.name, `RELIC CLAIMED: ${r.name.toUpperCase()}`);
@@ -1749,10 +1852,15 @@
         // Heal slightly + clear enemy projectiles
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
         this.projectiles = [];
-        setTimeout(() => {
+        clearTimeout(this.bossDefeatTimer);
+        this.bossDefeatTimer = setTimeout(() => {
+          this.bossDefeatTimer = null;
+          if (this.state === "paused") {
+            this.pendingBossCompletion = true;
+            return;
+          }
           if (this.state !== "playing") return;
-          if (this.zone >= ZONES.length) this.gameComplete();
-          else this.openRelics();
+          this.finishBossDefeat();
         }, 850);
       }
     }
