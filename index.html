@@ -3,100 +3,185 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Blade Dash</title>
+  <title>Blade Dash — Astral Rift</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">
-    <canvas id="gameCanvas" aria-label="Blade Dash game canvas"></canvas>
+    <canvas id="gameCanvas" aria-label="Blade Dash side-scrolling action game"></canvas>
 
-    <!-- In-Game HUD -->
-    <div id="hud" class="hud hidden" aria-live="polite">
+    <!-- Professional In-Game Gaming HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <!-- Top-Left: Player Status Frame -->
       <div class="hud-left">
-        <div class="hud-group">
-          <div id="hpBar" class="hp-bar" aria-label="Health"></div>
-        </div>
-        <div class="hud-row">
-          <div id="dashPips" class="dash-pips" aria-label="Dash charges"></div>
-          <div class="storm-wrap" title="Blade Storm (Q / F)">
-            <div class="storm-label">STORM <kbd>Q</kbd></div>
-            <div class="storm-track">
-              <div id="stormFill" class="storm-fill"></div>
+        <div class="player-frame">
+          <div class="crest-hex" aria-hidden="true">
+            <span id="zoneNumBadge" class="crest-zone">I</span>
+          </div>
+          <div class="bars-stack">
+            <div class="bar-meta">
+              <span class="bar-title">VITALITY</span>
+              <span id="hpText" class="bar-num">100 / 100</span>
+            </div>
+            <div class="meter meter-hp">
+              <div id="hpTrail" class="meter-trail"></div>
+              <div id="hpFill" class="meter-fill"></div>
+              <div class="meter-gloss"></div>
+            </div>
+
+            <div class="bar-meta mana-meta">
+              <span class="bar-title">RIFT NOVA <kbd>Q</kbd></span>
+              <span id="manaText" class="bar-num">0%</span>
+            </div>
+            <div id="manaMeter" class="meter meter-mana">
+              <div id="manaFill" class="meter-fill"></div>
+              <div class="meter-gloss"></div>
+            </div>
+
+            <div class="dash-row">
+              <span class="dash-title">DASH</span>
+              <div id="dashCells" class="dash-cells" aria-label="Dash charges"></div>
+              <span id="comboChainHint" class="chain-tag hidden">RESET!</span>
             </div>
           </div>
         </div>
       </div>
 
+      <!-- Top-Center: Zone & Boss Progress -->
       <div class="hud-center">
-        <div id="waveLabel" class="wave-label">WAVE 1</div>
-        <div id="enemyCount" class="enemy-count">0 FOES</div>
+        <div id="zoneName" class="zone-name">SHATTERED VIADUCT</div>
+        <div class="zone-track">
+          <div id="zoneProgress" class="zone-progress"></div>
+          <div id="zoneBossPin" class="zone-boss-pin" title="Rift Warden"></div>
+        </div>
+        <div id="zoneStatus" class="zone-status">ZONE 1 · 0M</div>
       </div>
 
+      <!-- Top-Right: Score, Style Rank & Controls -->
       <div class="hud-right">
-        <div class="score-block">
-          <div id="scoreValue" class="score-value">0</div>
-          <div class="best-line">BEST <span id="bestValue">0</span></div>
+        <div class="telemetry-wrap">
+          <div class="score-panel">
+            <div id="scoreValue" class="score-value">0</div>
+            <div class="score-sub">
+              <span>BEST <strong id="bestValue">0</strong></span>
+              <span class="sep">·</span>
+              <span>SOULS <strong id="soulsValue">0</strong></span>
+            </div>
+          </div>
+
+          <div id="comboBadge" class="combo-badge hidden">
+            <div class="combo-rank-wrap">
+              <span id="comboRank" class="combo-rank">C</span>
+              <div class="combo-count-col">
+                <span id="comboHits" class="combo-hits">2 HIT</span>
+                <div class="combo-timer"><div id="comboFill" class="combo-fill"></div></div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="comboBadge" class="combo-badge hidden">
-          <span id="comboValue">x2</span>
-          <div class="combo-bar"><div id="comboFill" class="combo-fill"></div></div>
-        </div>
+
         <div class="hud-actions">
-          <button id="muteBtn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
-            <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+            <svg id="soundOnIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
               <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
             </svg>
-            <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
               <line x1="23" y1="9" x2="17" y2="15"></line>
               <line x1="17" y1="9" x2="23" y2="15"></line>
             </svg>
           </button>
           <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
               <rect x="6" y="4" width="4" height="16" rx="1"></rect>
               <rect x="14" y="4" width="4" height="16" rx="1"></rect>
             </svg>
           </button>
         </div>
       </div>
+    </header>
+
+    <!-- Bottom-Center Boss Health Bar -->
+    <div id="bossHud" class="boss-hud hidden">
+      <div class="boss-header">
+        <span id="bossTitle" class="boss-title">RIFT WARDEN</span>
+        <span id="bossSub" class="boss-sub">ARCHON OF THE VOID</span>
+      </div>
+      <div class="boss-meter">
+        <div id="bossTrail" class="boss-trail"></div>
+        <div id="bossFill" class="boss-fill"></div>
+        <div class="boss-ticks"><span></span><span></span><span></span></div>
+      </div>
     </div>
 
-    <!-- Wave Announcement Banner -->
-    <div id="waveBanner" class="wave-banner hidden">
-      <div class="wave-banner-accent"></div>
-      <div id="waveBannerTitle" class="wave-banner-title">WAVE 1</div>
-      <div id="waveBannerSub" class="wave-banner-sub">CHAIN DASHES TO RESET</div>
+    <!-- Zone / Boss Announcement Banner -->
+    <div id="banner" class="banner hidden">
+      <div class="banner-line"></div>
+      <div id="bannerEyebrow" class="banner-eyebrow">ZONE I</div>
+      <div id="bannerTitle" class="banner-title">SHATTERED VIADUCT</div>
+      <div id="bannerSub" class="banner-sub">ADVANCE AND PURGE THE RIFT</div>
+      <div class="banner-line"></div>
+    </div>
+
+    <!-- Touch Controls (coarse pointer / mobile only) -->
+    <div id="touchControls" class="touch-controls hidden" aria-hidden="true">
+      <div class="touch-left">
+        <button id="touchLeft" class="touch-btn" type="button">◀</button>
+        <button id="touchRight" class="touch-btn" type="button">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="touchNova" class="touch-btn touch-accent" type="button">Q</button>
+        <button id="touchDash" class="touch-btn touch-cyan" type="button">DASH</button>
+        <button id="touchSlash" class="touch-btn touch-purple" type="button">HIT</button>
+        <button id="touchJump" class="touch-btn" type="button">▲</button>
+      </div>
     </div>
 
     <!-- Title Screen Overlay -->
-    <section id="titleScreen" class="overlay">
-      <div class="panel title-panel">
-        <div class="brush-mark"></div>
-        <div class="eyebrow">MOONLIT DOJO</div>
-        <h1 class="game-title">BLADE <span>DASH</span></h1>
-        <p class="tagline">Slice through enemies to reset your dash. Deflect steel. Unleash the storm.</p>
+    <section id="titleScreen" class="overlay title-overlay">
+      <div class="title-card">
+        <div class="emblem-row">
+          <span class="emblem-line"></span>
+          <span class="emblem-text">DARK FANTASY ACTION</span>
+          <span class="emblem-line"></span>
+        </div>
+        <h1 class="game-title">
+          BLADE <span class="neon-cyan">DASH</span>
+        </h1>
+        <div class="game-subtitle">ASTRAL RIFT</div>
+        <p class="title-desc">
+          Carve through a shattered gothic citadel. Chain spectral dashes, deflect void magic, and shatter the Rift Wardens.
+        </p>
 
-        <button id="playBtn" class="primary-btn" type="button">PLAY</button>
+        <div class="title-cta">
+          <button id="playBtn" class="primary-btn" type="button">
+            <span>ENTER THE RIFT</span>
+          </button>
+        </div>
 
-        <div class="title-best">BEST SCORE <span id="titleBestValue">0</span></div>
+        <div class="title-meta-row">
+          <div class="meta-chip">BEST SCORE <strong id="titleBestValue">0</strong></div>
+          <div class="meta-chip">FURTHEST ZONE <strong id="titleBestZone">I</strong></div>
+        </div>
 
-        <div class="controls-strip" aria-label="Controls">
-          <div class="control-item"><kbd>WASD</kbd><span>Move</span></div>
-          <div class="control-item"><kbd>LMB</kbd> / <kbd>Space</kbd><span>Blade Dash</span></div>
-          <div class="control-item"><kbd>RMB</kbd> / <kbd>E</kbd><span>Parry Slash</span></div>
-          <div class="control-item"><kbd>Q</kbd><span>Blade Storm</span></div>
+        <div class="controls-bar" aria-label="Controls">
+          <div class="ctrl"><kbd>A</kbd><kbd>D</kbd><span>Move</span></div>
+          <div class="ctrl"><kbd>Space</kbd> / <kbd>W</kbd><span>Jump ×2</span></div>
+          <div class="ctrl"><kbd>LMB</kbd> / <kbd>J</kbd><span>Combo Slash</span></div>
+          <div class="ctrl"><kbd>Shift</kbd> / <kbd>K</kbd><span>Blade Dash</span></div>
+          <div class="ctrl"><kbd>Q</kbd><span>Rift Nova</span></div>
         </div>
       </div>
-      <button id="titleMuteBtn" class="floating-mute icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
-        <svg id="titleSoundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+      <button id="titleMuteBtn" class="floating-mute icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+        <svg id="titleSoundOnIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
         </svg>
-        <svg id="titleSoundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg id="titleSoundOffIcon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
           <line x1="23" y1="9" x2="17" y2="15"></line>
           <line x1="17" y1="9" x2="23" y2="15"></line>
@@ -106,66 +191,69 @@
 
     <!-- Pause Overlay -->
     <section id="pauseScreen" class="overlay hidden">
-      <div class="panel compact-panel">
-        <div class="eyebrow">REST</div>
-        <h2 class="overlay-title">PAUSED</h2>
-        <div class="controls-strip compact-controls">
-          <div class="control-item"><kbd>WASD</kbd><span>Move</span></div>
-          <div class="control-item"><kbd>LMB</kbd> / <kbd>Space</kbd><span>Dash</span></div>
-          <div class="control-item"><kbd>RMB</kbd> / <kbd>E</kbd><span>Parry</span></div>
-          <div class="control-item"><kbd>Q</kbd><span>Storm</span></div>
+      <div class="modal-card compact-card">
+        <div class="emblem-text">TIMELINE FROZEN</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="controls-bar compact-controls">
+          <div class="ctrl"><kbd>A</kbd><kbd>D</kbd><span>Move</span></div>
+          <div class="ctrl"><kbd>Space</kbd><span>Jump ×2</span></div>
+          <div class="ctrl"><kbd>LMB</kbd> / <kbd>J</kbd><span>Slash</span></div>
+          <div class="ctrl"><kbd>Shift</kbd> / <kbd>K</kbd><span>Dash</span></div>
+          <div class="ctrl"><kbd>Q</kbd><span>Rift Nova</span></div>
         </div>
-        <div class="btn-stack">
-          <button id="resumeBtn" class="primary-btn" type="button">RESUME</button>
-          <button id="restartFromPauseBtn" class="secondary-btn" type="button">RESTART</button>
+        <div class="btn-col">
+          <button id="resumeBtn" class="primary-btn" type="button"><span>RESUME</span></button>
+          <button id="restartBtn" class="secondary-btn" type="button">RESTART RUN</button>
         </div>
       </div>
     </section>
 
-    <!-- Boon Selection Overlay (Between waves) -->
-    <section id="boonScreen" class="overlay hidden">
-      <div class="panel boon-panel">
-        <div class="eyebrow">DOJO BLESSING</div>
-        <h2 class="overlay-title">CHOOSE ONE</h2>
-        <div id="boonChoices" class="boon-choices"></div>
-        <div class="boon-hint">Click a blessing or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></div>
+    <!-- Relic Upgrade Overlay (After Boss Victory) -->
+    <section id="relicScreen" class="overlay hidden">
+      <div class="modal-card relic-card">
+        <div class="emblem-text">WARDEN VANQUISHED</div>
+        <h2 class="modal-title">CLAIM AN ASTRAL RELIC</h2>
+        <div id="relicChoices" class="relic-grid"></div>
+        <div class="modal-hint">Select a relic or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></div>
       </div>
     </section>
 
     <!-- Game Over Overlay -->
     <section id="gameOverScreen" class="overlay hidden">
-      <div class="panel compact-panel">
-        <div id="newBestTag" class="new-best-tag hidden">NEW BEST</div>
-        <div class="eyebrow">BLADE SHATTERED</div>
-        <h2 class="overlay-title">DEFEATED</h2>
+      <div class="modal-card compact-card">
+        <div id="newBestTag" class="new-best-pill hidden">NEW RECORD</div>
+        <div class="emblem-text">SOUL UNBOUND</div>
+        <h2 class="modal-title fallen-title">FALLEN</h2>
+
         <div class="stats-grid">
-          <div class="stat-cell">
+          <div class="stat-box">
             <span class="stat-label">SCORE</span>
-            <span id="finalScore" class="stat-value accent">0</span>
+            <span id="finalScore" class="stat-val cyan">0</span>
           </div>
-          <div class="stat-cell">
+          <div class="stat-box">
             <span class="stat-label">BEST</span>
-            <span id="finalBest" class="stat-value">0</span>
+            <span id="finalBest" class="stat-val">0</span>
           </div>
-          <div class="stat-cell">
-            <span class="stat-label">WAVE</span>
-            <span id="finalWave" class="stat-value">1</span>
+          <div class="stat-box">
+            <span class="stat-label">ZONE</span>
+            <span id="finalZone" class="stat-val purple">I</span>
           </div>
-          <div class="stat-cell">
-            <span class="stat-label">MAX COMBO</span>
-            <span id="finalCombo" class="stat-value">x1</span>
+          <div class="stat-box">
+            <span class="stat-label">MAX RANK</span>
+            <span id="finalRank" class="stat-val">D</span>
           </div>
-          <div class="stat-cell">
+          <div class="stat-box">
             <span class="stat-label">SLAIN</span>
-            <span id="finalKills" class="stat-value">0</span>
+            <span id="finalKills" class="stat-val">0</span>
           </div>
-          <div class="stat-cell">
-            <span class="stat-label">DEFLECTS</span>
-            <span id="finalDeflects" class="stat-value">0</span>
+          <div class="stat-box">
+            <span class="stat-label">BOSSES</span>
+            <span id="finalBosses" class="stat-val">0</span>
           </div>
         </div>
-        <button id="retryBtn" class="primary-btn" type="button">PLAY AGAIN</button>
-        <div class="retry-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd></div>
+
+        <button id="retryBtn" class="primary-btn" type="button"><span>RISE AGAIN</span></button>
+        <div class="modal-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd></div>
       </div>
     </section>
   </div>
