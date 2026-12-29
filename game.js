@@ -381,9 +381,10 @@
       this.pillars = [];
       this.novaLines = [];
       this.popups = [];
-      this.embers = this.makeEmbers(52);
-      this.stars = this.makeStars(90);
-
+      this.embers = this.makeEmbers(46);
+      this.stars = this.makeStars(80);
+      this.rain = this.makeRain(85);
+      this.traffic = this.makeTraffic(18);
       this.player = this.makePlayer();
       this.resetWorld(true);
       this.syncTitleMeta();
@@ -408,12 +409,43 @@
       return Array.from({ length: count }, () => ({
         x: Math.random() * 1800,
         y: Math.random() * WORLD_H,
-        vx: rand(-22, -6),
-        vy: rand(-38, -14),
-        s: rand(1.4, 3.6),
-        a: rand(0.25, 0.8),
-        c: Math.random() > 0.5 ? "#22d3ee" : "#c084fc",
+        vx: rand(-26, -8),
+        vy: rand(-42, -14),
+        s: rand(1.4, 3.2),
+        a: rand(0.28, 0.78),
+        c: Math.random() > 0.45 ? "#22d3ee" : "#c084fc",
       }));
+    }
+
+    makeRain(count) {
+      return Array.from({ length: count }, () => ({
+        x: Math.random() * 1800,
+        y: Math.random() * WORLD_H,
+        len: rand(14, 28),
+        sp: rand(520, 760),
+        a: rand(0.08, 0.24),
+        c: Math.random() > 0.35 ? "#67e8f9" : "#d8b4fe",
+      }));
+    }
+
+    makeTraffic(count) {
+      return Array.from({ length: count }, () => {
+        const dir = Math.random() > 0.4 ? 1 : -1;
+        return {
+          x: Math.random() * 2200,
+          y: rand(195, 455),
+          sp: rand(75, 210) * dir,
+          len: rand(22, 54),
+          h: rand(1.6, 2.8),
+          c: dir > 0 ? "#22d3ee" : "#e879f9",
+          a: rand(0.45, 0.9),
+        };
+      });
+    }
+
+    cityHash(n) {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return x - Math.floor(x);
     }
 
     makePlayer() {
@@ -1341,6 +1373,23 @@
           e.x = rand(0, this.viewW + 80);
         }
       }
+      // Cyber-rain update
+      for (const r of this.rain) {
+        r.x -= r.sp * 0.24 * dt;
+        r.y += r.sp * dt;
+        if (r.y > WORLD_H + 20) {
+          r.y = -r.len - rand(0, 80);
+          r.x = rand(-40, this.viewW + 240);
+        }
+        if (r.x < -60) r.x = this.viewW + 160;
+      }
+      // Flying aerial traffic lanes
+      const wrapW = this.viewW + 400;
+      for (const tr of this.traffic) {
+        tr.x += tr.sp * dt;
+        if (tr.sp > 0 && tr.x > wrapW) tr.x = -120;
+        else if (tr.sp < 0 && tr.x < -120) tr.x = wrapW;
+      }
     }
 
     updateCape(dt) {
@@ -2186,6 +2235,7 @@
       ctx.restore();
 
       this.drawEmbers();
+      this.drawForegroundParallax();
       this.drawVignette();
 
       if (this.flashAlpha > 0.01) {
@@ -2199,32 +2249,33 @@
     }
 
     drawSkyAndParallax() {
-      // Deep void indigo-to-violet atmospheric gradient
+      // ---- LAYER 0: Midnight cyberpunk sky & horizon bloom ----
       const sky = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-      sky.addColorStop(0, "#05030f");
-      sky.addColorStop(0.42, "#110829");
-      sky.addColorStop(0.75, "#1b0e3f");
-      sky.addColorStop(1, "#090418");
+      sky.addColorStop(0, "#03030c");
+      sky.addColorStop(0.32, "#08061c");
+      sky.addColorStop(0.64, "#160b35");
+      sky.addColorStop(0.86, "#1a0e42");
+      sky.addColorStop(1, "#070416");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, this.viewW, WORLD_H);
 
-      // Nebula glow ribbons
-      const neb1 = ctx.createRadialGradient(this.viewW * 0.25, 190, 20, this.viewW * 0.25, 190, 420);
-      neb1.addColorStop(0, "rgba(168, 85, 247, 0.22)");
+      // Soft horizon neon atmospheric blooms
+      const neb1 = ctx.createRadialGradient(this.viewW * 0.22, 440, 20, this.viewW * 0.22, 440, 480);
+      neb1.addColorStop(0, "rgba(168, 85, 247, 0.26)");
       neb1.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = neb1;
       ctx.fillRect(0, 0, this.viewW, WORLD_H);
 
-      const neb2 = ctx.createRadialGradient(this.viewW * 0.78, 250, 20, this.viewW * 0.78, 250, 440);
-      neb2.addColorStop(0, "rgba(34, 211, 238, 0.16)");
+      const neb2 = ctx.createRadialGradient(this.viewW * 0.76, 390, 20, this.viewW * 0.76, 390, 500);
+      neb2.addColorStop(0, "rgba(34, 211, 238, 0.2)");
       neb2.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = neb2;
       ctx.fillRect(0, 0, this.viewW, WORLD_H);
 
-      // Twinkling stars
+      // Twinkling stars (0.03x parallax)
       for (const s of this.stars) {
-        const sx = ((s.x - this.camX * 0.04) % (this.viewW + 120) + this.viewW + 120) % (this.viewW + 120) - 60;
-        const a = 0.2 + 0.65 * (0.5 + 0.5 * Math.sin(this.time * s.sp + s.p));
+        const sx = ((s.x - this.camX * 0.03) % (this.viewW + 120) + this.viewW + 120) % (this.viewW + 120) - 60;
+        const a = 0.18 + 0.6 * (0.5 + 0.5 * Math.sin(this.time * s.sp + s.p));
         ctx.fillStyle = s.c;
         ctx.globalAlpha = a;
         ctx.beginPath();
@@ -2233,188 +2284,448 @@
       }
       ctx.globalAlpha = 1;
 
-      // Iconic Astral Eclipse Moon with neon cyan & purple corona
-      const mx = this.viewW * 0.62;
-      const my = 165;
-      const corona = ctx.createRadialGradient(mx, my, 58, mx, my, 210);
-      corona.addColorStop(0, "rgba(34, 211, 238, 0.42)");
-      corona.addColorStop(0.35, "rgba(168, 85, 247, 0.22)");
+      // Sweeping skyline searchlights
+      const beamSpecs = [
+        { bx: this.viewW * 0.18, col: "rgba(34, 211, 238, 0.085)", phase: 0, speed: 0.34, amp: 0.28 },
+        { bx: this.viewW * 0.54, col: "rgba(168, 85, 247, 0.085)", phase: 2.1, speed: 0.27, amp: 0.32 },
+        { bx: this.viewW * 0.84, col: "rgba(56, 189, 248, 0.075)", phase: 4.0, speed: 0.3, amp: 0.26 },
+      ];
+      for (const bm of beamSpecs) {
+        const ang = -Math.PI * 0.5 + Math.sin(this.time * bm.speed + bm.phase) * bm.amp;
+        const tipX = bm.bx + Math.cos(ang) * 760;
+        const tipY = GROUND_Y + Math.sin(ang) * 760;
+        const perpX = -Math.sin(ang);
+        const perpY = Math.cos(ang);
+        ctx.fillStyle = bm.col;
+        ctx.beginPath();
+        ctx.moveTo(bm.bx - 8, GROUND_Y);
+        ctx.lineTo(bm.bx + 8, GROUND_Y);
+        ctx.lineTo(tipX + perpX * 88, tipY + perpY * 88);
+        ctx.lineTo(tipX - perpX * 88, tipY - perpY * 88);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Futuristic orbital cyber-eclipse moon
+      const mx = this.viewW * 0.68;
+      const my = 148;
+      const corona = ctx.createRadialGradient(mx, my, 46, mx, my, 215);
+      corona.addColorStop(0, "rgba(34, 211, 238, 0.38)");
+      corona.addColorStop(0.35, "rgba(168, 85, 247, 0.2)");
       corona.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = corona;
       ctx.beginPath();
-      ctx.arc(mx, my, 210, 0, Math.PI * 2);
+      ctx.arc(mx, my, 215, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(103, 243, 255, 0.8)";
-      ctx.lineWidth = 3;
+      // Outer segmented HUD orbital ring
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(this.time * 0.04);
+      ctx.strokeStyle = "rgba(103, 243, 255, 0.26)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([28, 18, 8, 18]);
       ctx.beginPath();
-      ctx.arc(mx, my, 68, 0, Math.PI * 2);
+      ctx.arc(0, 0, 82, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
 
-      ctx.fillStyle = "#080417";
+      ctx.strokeStyle = "rgba(103, 243, 255, 0.72)";
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(mx, my, 65, 0, Math.PI * 2);
+      ctx.arc(mx, my, 62, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#060414";
+      ctx.beginPath();
+      ctx.arc(mx, my, 59.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Far gothic cathedral spires (0.12x parallax)
-      const farStep = 340;
-      const farStart = Math.floor((this.camX * 0.12) / farStep) * farStep - farStep;
-      ctx.fillStyle = "#140b2e";
-      for (let x = farStart; x < this.camX * 0.12 + this.viewW + farStep; x += farStep) {
-        const sx = x - this.camX * 0.12;
-        const h = 230 + ((Math.abs(Math.round(x)) * 13) % 130);
-        // Spire silhouette
-        ctx.beginPath();
-        ctx.moveTo(sx, WORLD_H);
-        ctx.lineTo(sx, GROUND_Y - h + 70);
-        ctx.lineTo(sx + 48, GROUND_Y - h);
-        ctx.lineTo(sx + 96, GROUND_Y - h + 70);
-        ctx.lineTo(sx + 96, WORLD_H);
-        ctx.fill();
-        // Glowing gothic lancet slit
-        ctx.fillStyle = "rgba(168, 85, 247, 0.25)";
-        ctx.fillRect(sx + 44, GROUND_Y - h + 85, 8, 52);
-        ctx.fillStyle = "#140b2e";
-        // Connecting viaduct tower
-        ctx.fillRect(sx + 96, GROUND_Y - 120, farStep - 96, 22);
+      // ---- LAYER 1: Far Megastructure Skyline (0.10x parallax) ----
+      const farP = this.camX * 0.1;
+      const farStep = 132;
+      const farIdx0 = Math.floor(farP / farStep) - 2;
+      const farIdx1 = Math.ceil((farP + this.viewW) / farStep) + 2;
+      for (let i = farIdx0; i <= farIdx1; i++) {
+        const h1 = this.cityHash(i * 3.17);
+        const h2 = this.cityHash(i * 7.41);
+        const h3 = this.cityHash(i * 11.23);
+        const bw = 72 + h1 * 88;
+        const bh = 210 + h2 * 255;
+        const bx = i * farStep - farP;
+        const by = GROUND_Y - bh + 20;
+
+        // Building silhouette
+        const bGrad = ctx.createLinearGradient(0, by, 0, GROUND_Y + 40);
+        bGrad.addColorStop(0, "#120c2c");
+        bGrad.addColorStop(0.65, "#0d0923");
+        bGrad.addColorStop(1, "#09061b");
+        ctx.fillStyle = bGrad;
+        ctx.fillRect(bx, by, bw, bh + 180);
+
+        // Stepped sci-fi crown or spire antenna
+        if (h3 > 0.55) {
+          ctx.fillRect(bx + bw * 0.2, by - 26, bw * 0.6, 26);
+          ctx.fillRect(bx + bw * 0.48, by - 88, 3, 62);
+          // Blinking rooftop beacon
+          const blink = 0.35 + 0.65 * Math.sin(this.time * 2.8 + i * 1.9);
+          ctx.fillStyle = h1 > 0.5 ? `rgba(232, 121, 249, ${blink})` : `rgba(34, 211, 238, ${blink})`;
+          ctx.beginPath();
+          ctx.arc(bx + bw * 0.48 + 1.5, by - 89, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (h3 < 0.28) {
+          // Slanted futuristic roof
+          ctx.fillStyle = "#120c2c";
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + bw, by - 36);
+          ctx.lineTo(bx + bw, by + 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Subtle vertical neon edge trim on megatowers
+        if (h2 > 0.52) {
+          ctx.fillStyle = h1 > 0.5 ? "rgba(34, 211, 238, 0.24)" : "rgba(168, 85, 247, 0.26)";
+          ctx.fillRect(bx + 4, by + 16, 2, bh - 40);
+          if (h3 > 0.45) ctx.fillRect(bx + bw - 6, by + 16, 2, bh - 40);
+        }
+
+        // Distant faint window bands
+        ctx.fillStyle = h1 > 0.45 ? "rgba(56, 189, 248, 0.14)" : "rgba(192, 132, 252, 0.14)";
+        for (let wy = by + 28; wy < GROUND_Y - 12; wy += 22) {
+          if (this.cityHash(i * 19 + wy * 0.13) > 0.42) {
+            ctx.fillRect(bx + 12, wy, bw - 24, 3);
+          }
+        }
       }
 
-      // Mid gothic arches & glowing rose windows (0.3x parallax)
-      const midStep = 420;
-      const midStart = Math.floor((this.camX * 0.3) / midStep) * midStep - midStep;
-      for (let x = midStart; x < this.camX * 0.3 + this.viewW + midStep; x += midStep) {
-        const sx = x - this.camX * 0.3;
-        ctx.fillStyle = "#0f0924";
-        ctx.fillRect(sx, 220, 48, WORLD_H);
-        ctx.fillRect(sx + 200, 260, 44, WORLD_H);
-        // Pointed arch beam
-        ctx.beginPath();
-        ctx.moveTo(sx + 40, 320);
-        ctx.quadraticCurveTo(sx + 124, 210, sx + 208, 320);
-        ctx.lineTo(sx + 208, 355);
-        ctx.quadraticCurveTo(sx + 124, 250, sx + 40, 355);
-        ctx.fill();
-        // Glowing faint astral window
-        ctx.strokeStyle = "rgba(34, 211, 238, 0.16)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(sx + 124, 345, 26, 0, Math.PI * 2);
-        ctx.stroke();
+      // Atmospheric haze separating far skyline from mid city
+      const haze1 = ctx.createLinearGradient(0, GROUND_Y - 260, 0, GROUND_Y + 40);
+      haze1.addColorStop(0, "rgba(18, 10, 42, 0)");
+      haze1.addColorStop(0.75, "rgba(88, 28, 135, 0.16)");
+      haze1.addColorStop(1, "rgba(14, 116, 144, 0.2)");
+      ctx.fillStyle = haze1;
+      ctx.fillRect(0, GROUND_Y - 260, this.viewW, 300);
+
+      // ---- LAYER 2: Aerial Flying Traffic Lanes (0.18x parallax) ----
+      for (const tr of this.traffic) {
+        const tx = ((tr.x - this.camX * 0.18) % (this.viewW + 400) + this.viewW + 400) % (this.viewW + 400) - 140;
+        const grad = ctx.createLinearGradient(tr.sp > 0 ? tx - tr.len : tx + tr.len, 0, tx, 0);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, tr.c);
+        ctx.save();
+        ctx.globalAlpha = tr.a;
+        ctx.fillStyle = grad;
+        ctx.fillRect(tr.sp > 0 ? tx - tr.len : tx, tr.y, tr.len, tr.h);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(tx - 1, tr.y - 0.5, 3, tr.h + 1);
+        ctx.restore();
       }
 
-      // Volumetric drifting astral mist near chasm floor
-      const mist = ctx.createLinearGradient(0, GROUND_Y - 90, 0, WORLD_H);
+      // ---- LAYER 3: Mid Cyberpunk City & Glowing Billboards (0.26x parallax) ----
+      const midP = this.camX * 0.26;
+      const midStep = 195;
+      const midIdx0 = Math.floor(midP / midStep) - 2;
+      const midIdx1 = Math.ceil((midP + this.viewW) / midStep) + 2;
+      for (let i = midIdx0; i <= midIdx1; i++) {
+        const r1 = this.cityHash(i * 4.71 + 9);
+        const r2 = this.cityHash(i * 8.13 + 3);
+        const r3 = this.cityHash(i * 13.37 + 5);
+        const bw = 110 + r1 * 105;
+        const bh = 160 + r2 * 225;
+        const bx = i * midStep - midP;
+        const by = GROUND_Y - bh + 35;
+
+        const mGrad = ctx.createLinearGradient(0, by, 0, GROUND_Y + 60);
+        mGrad.addColorStop(0, "#100a28");
+        mGrad.addColorStop(1, "#070416");
+        ctx.fillStyle = mGrad;
+        ctx.fillRect(bx, by, bw, bh + 180);
+
+        // Glowing roofline neon bar
+        const roofCol = r3 > 0.5 ? "rgba(34, 211, 238, 0.55)" : "rgba(232, 121, 249, 0.5)";
+        ctx.fillStyle = roofCol;
+        ctx.fillRect(bx, by, bw, 2.5);
+
+        // Detailed lit cyber window grid
+        const cols = Math.floor((bw - 24) / 16);
+        for (let wy = by + 18; wy < GROUND_Y - 10; wy += 16) {
+          for (let c = 0; c < cols; c++) {
+            const wHash = this.cityHash(i * 31 + c * 17 + wy * 0.37);
+            if (wHash > 0.58) {
+              ctx.fillStyle =
+                wHash > 0.87
+                  ? "rgba(103, 243, 255, 0.52)"
+                  : wHash > 0.72
+                    ? "rgba(192, 132, 252, 0.42)"
+                    : "rgba(59, 130, 246, 0.32)";
+              ctx.fillRect(bx + 12 + c * 16, wy, 9, 5);
+            }
+          }
+        }
+
+        // Animated holographic neon billboard on select mid-towers
+        if (r2 > 0.56) {
+          const signW = Math.min(82, bw - 28);
+          const signH = 38;
+          const sx = bx + (bw - signW) * 0.5;
+          const sy = by + 34 + r3 * 55;
+          const isCyan = r1 > 0.45;
+          const flicker = 0.84 + 0.16 * Math.sin(this.time * 5.2 + i * 2.7);
+
+          // Soft billboard glow wash
+          const bGlow = ctx.createRadialGradient(sx + signW * 0.5, sy + signH * 0.5, 4, sx + signW * 0.5, sy + signH * 0.5, 68);
+          bGlow.addColorStop(0, isCyan ? `rgba(34, 211, 238, ${0.22 * flicker})` : `rgba(232, 121, 249, ${0.22 * flicker})`);
+          bGlow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = bGlow;
+          ctx.beginPath();
+          ctx.arc(sx + signW * 0.5, sy + signH * 0.5, 68, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Frame
+          ctx.fillStyle = isCyan ? "rgba(8, 51, 68, 0.78)" : "rgba(59, 7, 100, 0.78)";
+          ctx.fillRect(sx, sy, signW, signH);
+          ctx.strokeStyle = isCyan ? `rgba(103, 243, 255, ${0.8 * flicker})` : `rgba(240, 171, 252, ${0.8 * flicker})`;
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(sx, sy, signW, signH);
+
+          // Minimal futuristic glyph bars & scanline
+          ctx.fillStyle = isCyan ? "rgba(165, 243, 252, 0.85)" : "rgba(245, 208, 254, 0.85)";
+          ctx.fillRect(sx + 10, sy + 10, signW * 0.58, 3.5);
+          ctx.fillRect(sx + 10, sy + 18, signW * 0.36, 3);
+          ctx.fillRect(sx + 10, sy + 26, signW * 0.7, 2.5);
+          const scanY = sy + ((this.time * 26 + i * 17) % signH);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+          ctx.fillRect(sx + 1, scanY, signW - 2, 2);
+        }
+      }
+
+      // ---- LAYER 4: Near Skybridges & Cyber Transit Pylons (0.48x parallax) ----
+      const nearP = this.camX * 0.48;
+      const nearStep = 460;
+      const nearStart = Math.floor(nearP / nearStep) * nearStep - nearStep;
+      for (let x = nearStart; x < nearP + this.viewW + nearStep; x += nearStep) {
+        const sx = x - nearP;
+        // Heavy background steel pylon
+        ctx.fillStyle = "#0b071e";
+        ctx.fillRect(sx, 270, 34, WORLD_H);
+        ctx.fillRect(sx + 34, 412, nearStep - 34, 18);
+
+        // Glowing recessed transit monorail line
+        ctx.fillStyle = "rgba(34, 211, 238, 0.24)";
+        ctx.fillRect(sx + 34, 414, nearStep - 34, 2.5);
+        ctx.fillStyle = "rgba(168, 85, 247, 0.3)";
+        ctx.fillRect(sx + 15, 282, 4, WORLD_H - 282);
+
+        // Occasional sleek glowing transit pod streaking across mid-bridge
+        const podX = sx + ((this.time * 260 + Math.abs(x) * 0.4) % (nearStep * 2)) - 80;
+        if (podX > sx - 40 && podX < sx + nearStep + 40) {
+          ctx.fillStyle = "#22d3ee";
+          ctx.fillRect(podX, 405, 58, 6);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(podX + 46, 406, 10, 4);
+        }
+      }
+
+      // Glowing abyssal city floor mist rising between skyway gaps
+      const mist = ctx.createLinearGradient(0, GROUND_Y - 120, 0, WORLD_H);
       mist.addColorStop(0, "rgba(168, 85, 247, 0)");
-      mist.addColorStop(0.55, "rgba(126, 34, 206, 0.18)");
-      mist.addColorStop(1, "rgba(34, 211, 238, 0.2)");
+      mist.addColorStop(0.55, "rgba(88, 28, 135, 0.24)");
+      mist.addColorStop(1, "rgba(34, 211, 238, 0.26)");
       ctx.fillStyle = mist;
-      ctx.fillRect(0, GROUND_Y - 90, this.viewW, WORLD_H - GROUND_Y + 90);
+      ctx.fillRect(0, GROUND_Y - 120, this.viewW, WORLD_H - GROUND_Y + 120);
     }
 
     drawProps() {
       for (const pr of this.props) {
         if (pr.x < this.camX - 240 || pr.x > this.camX + this.viewW + 240) continue;
         if (pr.type === "arch") {
-          ctx.fillStyle = "#140e2d";
-          ctx.fillRect(pr.x - 56, pr.y - 210, 18, 210);
-          ctx.fillRect(pr.x + 38, pr.y - 210, 18, 210);
+          // Futuristic neon overhead cyber gantry gate
+          ctx.fillStyle = "#110c26";
+          ctx.fillRect(pr.x - 62, pr.y - 215, 16, 215);
+          ctx.fillRect(pr.x + 46, pr.y - 215, 16, 215);
+          // Angled overhead truss beam
           ctx.beginPath();
-          ctx.moveTo(pr.x - 62, pr.y - 210);
-          ctx.quadraticCurveTo(pr.x, pr.y - 265, pr.x + 62, pr.y - 210);
-          ctx.lineTo(pr.x + 48, pr.y - 196);
-          ctx.quadraticCurveTo(pr.x, pr.y - 238, pr.x - 48, pr.y - 196);
+          ctx.moveTo(pr.x - 68, pr.y - 215);
+          ctx.lineTo(pr.x - 42, pr.y - 244);
+          ctx.lineTo(pr.x + 42, pr.y - 244);
+          ctx.lineTo(pr.x + 68, pr.y - 215);
+          ctx.lineTo(pr.x + 56, pr.y - 204);
+          ctx.lineTo(pr.x - 56, pr.y - 204);
+          ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = "rgba(168, 85, 247, 0.26)";
-          ctx.lineWidth = 1.5;
+
+          const pulse = 0.72 + Math.sin(this.time * 3.5 + pr.x * 0.01) * 0.28;
+          ctx.strokeStyle = `rgba(168, 85, 247, ${0.42 * pulse})`;
+          ctx.lineWidth = 2;
           ctx.stroke();
+
+          // Glowing cyan light bar on inner struts
+          ctx.fillStyle = `rgba(34, 211, 238, ${0.55 * pulse})`;
+          ctx.fillRect(pr.x - 50, pr.y - 200, 2.5, 175);
+          ctx.fillRect(pr.x + 47.5, pr.y - 200, 2.5, 175);
+          ctx.fillRect(pr.x - 36, pr.y - 212, 72, 2.8);
         } else if (pr.type === "brazier") {
-          ctx.fillStyle = "#1a1432";
-          ctx.fillRect(pr.x - 6, pr.y - 46, 12, 46);
-          ctx.fillRect(pr.x - 14, pr.y - 52, 28, 10);
-          const f = 0.85 + Math.sin(this.time * 8 + pr.x) * 0.15;
-          const glow = ctx.createRadialGradient(pr.x, pr.y - 60, 2, pr.x, pr.y - 60, 56 * f);
-          glow.addColorStop(0, "rgba(103, 243, 255, 0.55)");
-          glow.addColorStop(0.5, "rgba(168, 85, 247, 0.22)");
+          // Sleek cyberpunk plasma street lamp casting volumetric cone
+          ctx.fillStyle = "#161130";
+          ctx.fillRect(pr.x - 4, pr.y - 82, 8, 82);
+          ctx.fillRect(pr.x - 10, pr.y - 8, 20, 8);
+          ctx.fillRect(pr.x - 4, pr.y - 86, 22, 6);
+
+          const f = 0.88 + Math.sin(this.time * 7 + pr.x) * 0.12;
+          const lampX = pr.x + 14;
+          const lampY = pr.y - 80;
+          // Volumetric cone onto wet deck
+          const cone = ctx.createLinearGradient(lampX, lampY, lampX, pr.y);
+          cone.addColorStop(0, "rgba(103, 243, 255, 0.24)");
+          cone.addColorStop(1, "rgba(34, 211, 238, 0.015)");
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(lampX - 6, lampY);
+          ctx.lineTo(lampX + 6, lampY);
+          ctx.lineTo(lampX + 46, pr.y);
+          ctx.lineTo(lampX - 46, pr.y);
+          ctx.closePath();
+          ctx.fill();
+
+          const glow = ctx.createRadialGradient(lampX, lampY, 2, lampX, lampY, 34 * f);
+          glow.addColorStop(0, "rgba(165, 243, 252, 0.8)");
+          glow.addColorStop(0.5, "rgba(34, 211, 238, 0.22)");
           glow.addColorStop(1, "rgba(0,0,0,0)");
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(pr.x, pr.y - 60, 56 * f, 0, Math.PI * 2);
+          ctx.arc(lampX, lampY, 34 * f, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "#a5f3fc";
-          ctx.beginPath();
-          ctx.moveTo(pr.x - 8, pr.y - 52);
-          ctx.quadraticCurveTo(pr.x, pr.y - 78 * f, pr.x + 8, pr.y - 52);
-          ctx.fill();
+
+          ctx.fillStyle = "#ecfeff";
+          ctx.fillRect(lampX - 6, lampY - 2, 12, 3.5);
+          // Specular wet puddle reflection on ground
+          ctx.fillStyle = "rgba(34, 211, 238, 0.22)";
+          ctx.fillRect(lampX - 30, pr.y + 1, 60, 2.5);
         } else if (pr.type === "banner") {
-          ctx.fillStyle = "#20173a";
-          ctx.fillRect(pr.x - 3, pr.y - 140, 6, 140);
-          const sway = Math.sin(this.time * 2.8 + pr.x * 0.02) * 8;
-          ctx.fillStyle = pr.hue === "cyan" ? "rgba(14, 116, 144, 0.65)" : "rgba(107, 33, 168, 0.68)";
-          ctx.beginPath();
-          ctx.moveTo(pr.x - 14, pr.y - 130);
-          ctx.lineTo(pr.x + 14, pr.y - 130);
-          ctx.lineTo(pr.x + 14 + sway, pr.y - 68);
-          ctx.lineTo(pr.x + sway * 1.1, pr.y - 46);
-          ctx.lineTo(pr.x - 14 + sway, pr.y - 68);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = pr.hue === "cyan" ? "rgba(103, 243, 255, 0.55)" : "rgba(216, 180, 254, 0.55)";
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
+          // Floating vertical holographic neon street banner
+          const isCyan = pr.hue === "cyan";
+          ctx.fillStyle = "#161130";
+          ctx.fillRect(pr.x - 2.5, pr.y - 152, 5, 152);
+          const bx = pr.x - 16;
+          const by = pr.y - 142;
+          const flicker = 0.82 + Math.sin(this.time * 6 + pr.x * 0.05) * 0.18;
+          ctx.fillStyle = isCyan ? `rgba(8, 145, 178, ${0.32 * flicker})` : `rgba(126, 34, 206, ${0.34 * flicker})`;
+          ctx.fillRect(bx, by, 32, 74);
+          ctx.strokeStyle = isCyan ? `rgba(103, 243, 255, ${0.78 * flicker})` : `rgba(232, 121, 249, ${0.78 * flicker})`;
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(bx, by, 32, 74);
+
+          ctx.fillStyle = isCyan ? "#a5f3fc" : "#f5d0fe";
+          ctx.fillRect(bx + 7, by + 12, 18, 3);
+          ctx.fillRect(bx + 7, by + 22, 11, 3);
+          ctx.fillRect(bx + 7, by + 32, 18, 3);
+          ctx.fillRect(bx + 7, by + 44, 14, 18);
+          // Moving scanline
+          const sy = by + ((this.time * 38 + pr.x) % 72);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+          ctx.fillRect(bx + 1, sy, 30, 2);
         }
       }
     }
 
     drawTerrain() {
-      // Solid obsidian viaduct segments
+      // Solid futuristic skyway deck segments
       for (const g of this.ground) {
         if (g.x + g.w < this.camX - 40 || g.x > this.camX + this.viewW + 40) continue;
         const grad = ctx.createLinearGradient(0, g.y, 0, g.y + g.h);
-        grad.addColorStop(0, "#1c1538");
-        grad.addColorStop(0.25, "#120c26");
-        grad.addColorStop(1, "#06040f");
+        grad.addColorStop(0, "#191536");
+        grad.addColorStop(0.18, "#100c26");
+        grad.addColorStop(1, "#05030e");
         ctx.fillStyle = grad;
         ctx.fillRect(g.x, g.y, g.w, g.h);
 
-        // Glowing neon top bevel
+        // Glowing neon curb LED strip
         const edgeGrad = ctx.createLinearGradient(g.x, 0, g.x + g.w, 0);
         edgeGrad.addColorStop(0, "#22d3ee");
         edgeGrad.addColorStop(0.5, g.sanctum ? "#e879f9" : "#a855f7");
         edgeGrad.addColorStop(1, "#22d3ee");
         ctx.fillStyle = edgeGrad;
-        ctx.fillRect(g.x, g.y, g.w, 3.5);
+        ctx.fillRect(g.x, g.y, g.w, 4);
 
-        // Stone slab seams & glowing arcane runes
-        ctx.strokeStyle = "rgba(5, 3, 14, 0.7)";
+        // Soft downward ambient glow just below curb
+        ctx.fillStyle = g.sanctum ? "rgba(232, 121, 249, 0.12)" : "rgba(34, 211, 238, 0.12)";
+        ctx.fillRect(g.x, g.y + 4, g.w, 12);
+
+        // High-tech deck armor panel seams & recessed lights
+        ctx.strokeStyle = "rgba(6, 4, 18, 0.78)";
         ctx.lineWidth = 2;
         for (let sx = g.x + 64; sx < g.x + g.w; sx += 64) {
           ctx.beginPath();
           ctx.moveTo(sx, g.y + 4);
-          ctx.lineTo(sx, g.y + 42);
+          ctx.lineTo(sx, g.y + 44);
           ctx.stroke();
-          if (Math.abs(Math.round(sx)) % 192 === 0) {
-            ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
-            ctx.fillRect(sx - 20, g.y + 20, 12, 3);
+          // Structural diagonal steel truss
+          ctx.strokeStyle = "rgba(49, 46, 129, 0.34)";
+          ctx.beginPath();
+          ctx.moveTo(sx - 64, g.y + 44);
+          ctx.lineTo(sx, g.y + 92);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(6, 4, 18, 0.78)";
+
+          if (Math.abs(Math.round(sx)) % 128 === 0) {
+            ctx.fillStyle = Math.abs(Math.round(sx)) % 256 === 0 ? "rgba(34, 211, 238, 0.45)" : "rgba(168, 85, 247, 0.45)";
+            ctx.fillRect(sx - 44, g.y + 18, 22, 3.5);
           }
         }
+
+        // Bottom girder beam
+        ctx.fillStyle = "rgba(34, 211, 238, 0.15)";
+        ctx.fillRect(g.x, g.y + 44, g.w, 2);
+
+        // Glowing hazard trim at chasm edges
+        ctx.fillStyle = "#e879f9";
+        ctx.fillRect(g.x, g.y + 4, 10, 6);
+        ctx.fillRect(g.x + g.w - 10, g.y + 4, 10, 6);
       }
 
-      // Floating one-way ruin ledges
+      // Elevated futuristic grav-hover platforms
       for (const pl of this.platforms) {
         if (pl.x + pl.w < this.camX - 40 || pl.x > this.camX + this.viewW + 40) continue;
-        ctx.fillStyle = "#191134";
+        const pulse = 0.75 + Math.sin(this.time * 5 + pl.x * 0.02) * 0.25;
+
+        // Downward thruster glow cones
+        const thrX = [pl.x + 28, pl.x + pl.w - 28];
+        for (const tx of thrX) {
+          const tGlow = ctx.createLinearGradient(tx, pl.y + pl.h, tx, pl.y + pl.h + 44);
+          tGlow.addColorStop(0, `rgba(34, 211, 238, ${0.46 * pulse})`);
+          tGlow.addColorStop(0.5, `rgba(168, 85, 247, ${0.2 * pulse})`);
+          tGlow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = tGlow;
+          ctx.beginPath();
+          ctx.moveTo(tx - 12, pl.y + pl.h);
+          ctx.lineTo(tx + 12, pl.y + pl.h);
+          ctx.lineTo(tx + 24, pl.y + pl.h + 44);
+          ctx.lineTo(tx - 24, pl.y + pl.h + 44);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Sleek chamfered steel hover deck
+        ctx.fillStyle = "#161134";
         ctx.beginPath();
         ctx.moveTo(pl.x, pl.y);
         ctx.lineTo(pl.x + pl.w, pl.y);
-        ctx.lineTo(pl.x + pl.w - 14, pl.y + pl.h + 10);
-        ctx.lineTo(pl.x + 14, pl.y + pl.h + 10);
+        ctx.lineTo(pl.x + pl.w - 12, pl.y + pl.h + 4);
+        ctx.lineTo(pl.x + 12, pl.y + pl.h + 4);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#22d3ee";
-        ctx.fillRect(pl.x, pl.y, pl.w, 3);
-        ctx.strokeStyle = "rgba(168, 85, 247, 0.45)";
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+        ctx.lineWidth = 1.4;
         ctx.stroke();
+
+        // Top cyan energy deck edge
+        ctx.fillStyle = "#22d3ee";
+        ctx.fillRect(pl.x, pl.y, pl.w, 3.5);
+        // Center status lights
+        ctx.fillStyle = "rgba(232, 121, 249, 0.75)";
+        ctx.fillRect(pl.x + pl.w * 0.5 - 18, pl.y + 9, 36, 3);
       }
     }
 
@@ -3152,6 +3463,21 @@
     }
 
     drawEmbers() {
+      // Slanted cyberpunk rain streaks across glowing neon atmosphere
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineWidth = 1.2;
+      for (const r of this.rain) {
+        ctx.globalAlpha = r.a;
+        ctx.strokeStyle = r.c;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.len * 0.24, r.y + r.len);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Rising neon plasma embers
       for (const e of this.embers) {
         ctx.globalAlpha = e.a;
         ctx.fillStyle = e.c;
@@ -3160,6 +3486,28 @@
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+    }
+
+    drawForegroundParallax() {
+      // Fast-moving dark silhouette struts across lower edge (1.28x parallax)
+      const fgP = this.camX * 1.28;
+      const fgStep = 980;
+      const fgStart = Math.floor(fgP / fgStep) * fgStep - fgStep;
+      ctx.save();
+      for (let x = fgStart; x < fgP + this.viewW + fgStep; x += fgStep) {
+        const sx = x - fgP;
+        ctx.fillStyle = "rgba(4, 2, 12, 0.72)";
+        ctx.beginPath();
+        ctx.moveTo(sx, WORLD_H);
+        ctx.lineTo(sx + 18, WORLD_H - 96);
+        ctx.lineTo(sx + 48, WORLD_H - 96);
+        ctx.lineTo(sx + 66, WORLD_H);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
+        ctx.fillRect(sx + 28, WORLD_H - 86, 3, 70);
+      }
+      ctx.restore();
     }
 
     drawVignette() {
