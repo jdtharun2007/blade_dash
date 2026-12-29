@@ -195,6 +195,8 @@
     soundOffIcon: $("soundOffIcon"),
     titleSoundOnIcon: $("titleSoundOnIcon"),
     titleSoundOffIcon: $("titleSoundOffIcon"),
+    muteBtn: $("muteBtn"),
+    titleMuteBtn: $("titleMuteBtn"),
   };
 
   // ==================== PROCEDURAL AUDIO ====================
@@ -202,7 +204,10 @@
   class SoundFX {
     constructor() {
       this.ctx = null;
+      this.masterGain = null;
       this.noise = null;
+      this.musicInterval = null;
+      this.musicStep = 0;
       this.muted = readStore(STORAGE_MUTE, "0") === "1";
       this.syncIcons();
     }
@@ -212,23 +217,39 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         this.ctx = new AC();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 1;
+        this.masterGain.connect(this.ctx.destination);
         const len = this.ctx.sampleRate * 0.5;
         this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const d = this.noise.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       }
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      if (!this.muted) this.startMusic();
     }
 
     toggle() {
       this.muted = !this.muted;
       writeStore(STORAGE_MUTE, this.muted ? "1" : "0");
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.015);
+      }
+      if (this.muted) this.stopMusic();
+      else this.startMusic();
       this.syncIcons();
     }
 
     syncIcons() {
       [ui.soundOnIcon, ui.titleSoundOnIcon].forEach((e) => e && e.classList.toggle("hidden", this.muted));
       [ui.soundOffIcon, ui.titleSoundOffIcon].forEach((e) => e && e.classList.toggle("hidden", !this.muted));
+      const label = this.muted ? "Unmute Audio" : "Mute Audio";
+      [ui.muteBtn, ui.titleMuteBtn].forEach((button) => {
+        if (!button) return;
+        button.setAttribute("aria-label", label);
+        button.setAttribute("aria-pressed", String(this.muted));
+        button.title = `${label} (M)`;
+      });
     }
 
     ok() {
@@ -247,7 +268,7 @@
       g.gain.linearRampToValueAtTime(vol, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       osc.connect(g);
-      g.connect(this.ctx.destination);
+      g.connect(this.masterGain);
       osc.start(t);
       osc.stop(t + dur + 0.02);
     }
@@ -268,9 +289,45 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(flt);
       flt.connect(g);
-      g.connect(this.ctx.destination);
+      g.connect(this.masterGain);
       src.start(t);
       src.stop(t + dur + 0.02);
+    }
+
+    startMusic() {
+      if (this.musicInterval || this.muted || !this.ctx) return;
+      this.musicStep = 0;
+      this.musicInterval = setInterval(() => this.playMusicStep(), 300);
+    }
+
+    stopMusic() {
+      if (!this.musicInterval) return;
+      clearInterval(this.musicInterval);
+      this.musicInterval = null;
+    }
+
+    playMusicStep() {
+      if (!this.ok()) return;
+      const chords = [
+        { bass: 73.42, notes: [146.83, 174.61, 220] },
+        { bass: 58.27, notes: [116.54, 146.83, 174.61] },
+        { bass: 87.31, notes: [174.61, 220, 261.63] },
+        { bass: 65.41, notes: [130.81, 164.81, 196] },
+      ];
+      const melody = [
+        293.66, null, 349.23, 440, null, 392, 349.23, null,
+        261.63, null, 349.23, 392, null, 349.23, 293.66, null,
+      ];
+      const step = this.musicStep;
+      if (step % 4 === 0) {
+        const chord = chords[Math.floor(step / 4)];
+        this.tone(chord.bass, chord.bass * 0.995, 1.12, 0.018, "sine");
+        for (const note of chord.notes) this.tone(note, note * 0.998, 1.12, 0.009, "triangle");
+      }
+      if (melody[step] !== null) {
+        this.tone(melody[step], melody[step] * 1.005, 0.24, 0.022, "sine");
+      }
+      this.musicStep = (step + 1) % melody.length;
     }
 
     slash(step) {
@@ -302,8 +359,14 @@
       this.tone(140, 46, 0.26, 0.16, "sawtooth");
       this.whoosh(0.2, 650, 140, 0.15, "lowpass", 1);
     }
-    orb() {
-      this.tone(660, 990, 0.13, 0.05, "sine");
+    orb(type = "soul") {
+      if (type === "heal") {
+        this.tone(440, 880, 0.2, 0.055, "sine");
+        this.tone(660, 990, 0.18, 0.035, "triangle", 0.07);
+      } else {
+        this.tone(660, 990, 0.13, 0.05, "sine");
+        this.tone(990, 1320, 0.16, 0.035, "triangle", 0.08);
+      }
     }
     nova() {
       this.whoosh(0.55, 3600, 180, 0.22, "bandpass", 1.0);
@@ -320,6 +383,11 @@
       this.tone(523, 659, 0.2, 0.07, "triangle", 0);
       this.tone(659, 784, 0.24, 0.07, "triangle", 0.09);
       this.tone(784, 1046, 0.36, 0.08, "sine", 0.18);
+    }
+    gameOver() {
+      this.whoosh(0.75, 620, 48, 0.16, "lowpass", 0.9);
+      this.tone(220, 55, 0.8, 0.13, "sawtooth");
+      this.tone(440, 110, 0.9, 0.065, "triangle", 0.06);
     }
   }
 
@@ -879,6 +947,7 @@
     startGame() {
       this.state = "playing";
       this.resetWorld(false);
+      this.sfx.startMusic();
       ui.titleScreen.classList.add("hidden");
       ui.pauseScreen.classList.add("hidden");
       ui.relicScreen.classList.add("hidden");
@@ -899,6 +968,8 @@
 
     gameOver() {
       this.state = "gameover";
+      this.sfx.stopMusic();
+      this.sfx.gameOver();
       const isNew = this.score > this.bestScore;
       if (isNew) {
         this.bestScore = this.score;
@@ -2235,7 +2306,7 @@
           pk.y = lerp(pk.y, p.y + p.h * 0.5, 9 * dt);
         }
         if (d < 34) {
-          this.sfx.orb();
+          this.sfx.orb(pk.type);
           if (pk.type === "heal") {
             p.hp = Math.min(p.maxHp, p.hp + 18);
             this.addPopup(pk.x, pk.y - 14, "+18 HP", "#67f3ff", 14);
