@@ -417,7 +417,8 @@
     }
 
     makePlayer() {
-      const cape = Array.from({ length: 8 }, (_, i) => ({ x: 140 - i * 8, y: GROUND_Y - 34 }));
+      const cape = Array.from({ length: 10 }, (_, i) => ({ x: 140 - i * 8, y: GROUND_Y - 40 }));
+      const cape2 = Array.from({ length: 9 }, (_, i) => ({ x: 140 - i * 7, y: GROUND_Y - 38 }));
       return {
         x: 140,
         y: GROUND_Y - 52,
@@ -427,6 +428,7 @@
         vy: 0,
         facing: 1,
         onGround: true,
+        wasOnGround: true,
         coyote: 0,
         jumpsLeft: 2,
         lastSafeX: 140,
@@ -456,8 +458,34 @@
         slashResetTimer: 0,
         invuln: 0,
         hitFlash: 0,
+        // Animation state
         anim: 0,
+        idleTime: 0,
+        stepSign: 1,
+        squashX: 1,
+        squashY: 1,
+        flipTimer: 0,
+        flipDuration: 0.34,
+        animState: "idle",
+        lastSlashStep: 0,
+        pose: {
+          hipY: 0,
+          torsoLean: 0.08,
+          headTilt: -0.04,
+          lThigh: -0.26,
+          lKnee: 0.42,
+          rThigh: 0.24,
+          rKnee: 0.36,
+          lShoulder: 0.35,
+          lElbow: -0.65,
+          rShoulder: -0.2,
+          rElbow: -0.5,
+          swordAngle: 0.35,
+          flipAngle: 0,
+          dashFlare: 0,
+        },
         cape,
+        cape2,
       };
     }
 
@@ -913,6 +941,7 @@
 
       const step = p.slashStep;
       const isFinisher = step === 2;
+      p.lastSlashStep = step;
       p.slashStep = (step + 1) % 3;
       p.slashTimer = (isFinisher ? 0.3 : 0.19) * p.attackCdMult;
       p.slashResetTimer = 0.65;
@@ -1275,7 +1304,11 @@
         if (this.genX < this.camX + this.viewW + 1000) this.generateAhead(this.genX + 1600);
         this.player.x = this.camX + this.viewW * 0.68;
         this.player.y = GROUND_Y - 52;
+        this.player.vx = 0;
+        this.player.vy = 0;
+        this.player.onGround = true;
         this.player.facing = 1;
+        this.updatePlayerAnimation(dt);
         this.updateCape(dt);
       } else if (this.state === "playing") {
         if (this.hitstop > 0) this.hitstop -= dt;
@@ -1312,20 +1345,218 @@
 
     updateCape(dt) {
       const p = this.player;
-      p.cape[0].x = p.x + p.w * 0.5 - p.facing * 5;
-      p.cape[0].y = p.y + 18;
-      for (let i = 1; i < p.cape.length; i++) {
-        const prev = p.cape[i - 1];
-        const cur = p.cape[i];
-        cur.x += (-p.facing * 95 + Math.sin(this.time * 5 + i * 0.6) * 16) * dt;
-        cur.y += (32 + Math.cos(this.time * 4.5 + i * 0.8) * 18) * dt;
-        const dx = cur.x - prev.x;
-        const dy = cur.y - prev.y;
-        const d = Math.hypot(dx, dy) || 0.001;
-        const seg = 6.8;
-        if (d > seg) {
-          cur.x = prev.x + (dx / d) * seg;
-          cur.y = prev.y + (dy / d) * seg;
+      const anchorX = p.x + p.w * 0.5 - p.facing * 4;
+      const anchorY = p.y + 13 + p.pose.hipY * 0.6;
+      const windX = p.dashTime > 0
+        ? -p.facing * 360
+        : -p.facing * (78 + Math.abs(p.vx) * 0.72);
+      const windY = p.dashTime > 0
+        ? 4
+        : p.onGround
+          ? 24
+          : clamp(-p.vy * 0.34, -140, 140);
+
+      const updateRibbon = (nodes, segLen, freq, amp, yBias) => {
+        nodes[0].x = anchorX;
+        nodes[0].y = anchorY;
+        for (let i = 1; i < nodes.length; i++) {
+          const prev = nodes[i - 1];
+          const cur = nodes[i];
+          const wave = Math.sin(this.time * freq + i * 0.68) * amp * (p.dashTime > 0 ? 0.35 : 1);
+          cur.x += windX * dt;
+          cur.y += (windY + yBias + wave) * dt;
+          const dx = cur.x - prev.x;
+          const dy = cur.y - prev.y;
+          const d = Math.hypot(dx, dy) || 0.001;
+          if (d > segLen) {
+            cur.x = prev.x + (dx / d) * segLen;
+            cur.y = prev.y + (dy / d) * segLen;
+          }
+        }
+      };
+
+      updateRibbon(p.cape, 6.4, 6.2, 26, 0);
+      updateRibbon(p.cape2, 5.5, 8.1, 34, 18);
+    }
+
+    updatePlayerAnimation(dt) {
+      const p = this.player;
+      const target = {
+        hipY: 0,
+        torsoLean: 0.08,
+        headTilt: -0.05,
+        lThigh: -0.26,
+        lKnee: 0.42,
+        rThigh: 0.24,
+        rKnee: 0.36,
+        lShoulder: 0.35,
+        lElbow: -0.65,
+        rShoulder: -0.22,
+        rElbow: -0.52,
+        swordAngle: 0.38,
+        flipAngle: 0,
+        dashFlare: 0,
+      };
+
+      // Squash & stretch springs cleanly back to (1, 1)
+      p.squashX = lerp(p.squashX, 1, clamp(14 * dt, 0, 1));
+      p.squashY = lerp(p.squashY, 1, clamp(14 * dt, 0, 1));
+
+      if (p.dashTime > 0) {
+        // ---- DASH ANIMATION: low aerodynamic phantom lunge ----
+        p.animState = "dash";
+        target.hipY = 7;
+        target.torsoLean = 0.96;
+        target.headTilt = -0.68;
+        target.rThigh = -1.05;
+        target.rKnee = 1.45;
+        target.lThigh = 1.08;
+        target.lKnee = 0.14;
+        target.lShoulder = 1.38;
+        target.lElbow = -0.15;
+        target.rShoulder = 1.18;
+        target.rElbow = -0.25;
+        target.swordAngle = -0.95;
+        target.dashFlare = 1;
+        p.squashX = lerp(p.squashX, 1.2, 18 * dt);
+        p.squashY = lerp(p.squashY, 0.84, 18 * dt);
+      } else if (!p.onGround) {
+        // ---- JUMP / FALL / DOUBLE-JUMP FLIP ANIMATION ----
+        if (p.flipTimer > 0) {
+          p.flipTimer -= dt;
+          const prog = 1 - Math.max(0, p.flipTimer) / p.flipDuration;
+          p.animState = "flip";
+          target.flipAngle = prog * Math.PI * 2;
+          target.hipY = 4;
+          target.torsoLean = 0.4;
+          target.lThigh = -1.1;
+          target.lKnee = 1.6;
+          target.rThigh = -0.8;
+          target.rKnee = 1.5;
+          target.lShoulder = 0.8;
+          target.lElbow = -1.1;
+          target.rShoulder = -0.5;
+          target.rElbow = -0.8;
+          target.swordAngle = -0.4;
+        } else if (p.vy < -90) {
+          // Rising leap pose
+          p.animState = "jump";
+          target.hipY = -1;
+          target.torsoLean = 0.22;
+          target.headTilt = -0.12;
+          target.rThigh = -0.82;
+          target.rKnee = 1.38;
+          target.lThigh = 0.46;
+          target.lKnee = 0.56;
+          target.lShoulder = 0.92;
+          target.lElbow = -0.4;
+          target.rShoulder = -0.48;
+          target.rElbow = -0.52;
+          target.swordAngle = -0.35;
+        } else if (p.vy > 90) {
+          // Controlled descent pose
+          p.animState = "fall";
+          target.hipY = 1;
+          target.torsoLean = 0.14;
+          target.headTilt = 0.08;
+          target.rThigh = -0.42;
+          target.rKnee = 0.88;
+          target.lThigh = 0.55;
+          target.lKnee = 0.42;
+          target.lShoulder = -0.55;
+          target.lElbow = -0.45;
+          target.rShoulder = 0.82;
+          target.rElbow = -0.42;
+          target.swordAngle = 0.25;
+        } else {
+          // Apex poised tuck
+          p.animState = "apex";
+          target.hipY = 2;
+          target.torsoLean = 0.28;
+          target.rThigh = -0.68;
+          target.rKnee = 1.2;
+          target.lThigh = 0.25;
+          target.lKnee = 0.95;
+          target.lShoulder = 0.72;
+          target.lElbow = -0.55;
+          target.rShoulder = -0.1;
+          target.rElbow = -0.7;
+          target.swordAngle = 0.1;
+        }
+      } else if (Math.abs(p.vx) > 34) {
+        // ---- RUNNING ANIMATION: sleek ninja sprint cycle ----
+        p.animState = "run";
+        const speedNorm = clamp(Math.abs(p.vx) / p.speed, 0.35, 1.3);
+        const s = Math.sin(p.anim);
+        const c = Math.cos(p.anim);
+
+        // Emit subtle footstep cyan sparks on stride contacts
+        if (Math.sign(s) !== p.stepSign && Math.abs(p.vx) > 120) {
+          p.stepSign = Math.sign(s) || 1;
+          this.burst(p.x + p.w * 0.5, p.y + p.h - 2, 2, "#22d3ee", 70, 0.18, 2);
+        }
+
+        target.hipY = (1 - Math.abs(s)) * 3.8 + 1.5;
+        target.torsoLean = 0.36 + speedNorm * 0.12;
+        target.headTilt = -0.26;
+        target.rThigh = s * 0.82;
+        target.rKnee = Math.max(0.12, -c * 0.78 + 0.42);
+        target.lThigh = -s * 0.82;
+        target.lKnee = Math.max(0.12, c * 0.78 + 0.42);
+        // Classic swept-back cyber-ninja arms
+        target.lShoulder = 1.05 + s * 0.22;
+        target.lElbow = -0.25;
+        target.rShoulder = 0.76 - s * 0.16;
+        target.rElbow = -0.35;
+        target.swordAngle = -0.82;
+      } else {
+        // ---- IDLE ANIMATION: breathing cyber-ninja combat stance ----
+        p.animState = "idle";
+        p.idleTime += dt;
+        const br = Math.sin(p.idleTime * 2.8);
+        const br2 = Math.sin(p.idleTime * 1.4);
+        target.hipY = br * 1.8 + 1.2;
+        target.torsoLean = 0.1 + br * 0.025;
+        target.headTilt = -0.06 + br2 * 0.03;
+        target.lThigh = -0.28;
+        target.lKnee = 0.44 + br * 0.05;
+        target.rThigh = 0.24;
+        target.rKnee = 0.38 + br * 0.05;
+        target.lShoulder = 0.28 + br * 0.06;
+        target.lElbow = -0.78;
+        target.rShoulder = -0.26 - br * 0.05;
+        target.rElbow = -0.58;
+        target.swordAngle = 0.42 + br * 0.06;
+      }
+
+      // Overlay crisp 3-hit combo slash sword-arm motion when attacking
+      if (p.slashTimer > 0) {
+        if (p.lastSlashStep === 0) {
+          target.torsoLean += 0.24;
+          target.rShoulder = -0.85;
+          target.rElbow = -0.1;
+          target.swordAngle = 0.2;
+        } else if (p.lastSlashStep === 1) {
+          target.torsoLean -= 0.1;
+          target.rShoulder = -1.6;
+          target.rElbow = -0.15;
+          target.swordAngle = -0.35;
+        } else {
+          target.torsoLean += 0.42;
+          target.rShoulder = -0.55;
+          target.rElbow = -0.05;
+          target.swordAngle = 0.05;
+        }
+      }
+
+      // Smoothly blend pose joints (frame-rate independent lerp)
+      const rate = p.dashTime > 0 ? 28 : 16;
+      const alpha = clamp(rate * dt, 0, 1);
+      for (const key of Object.keys(p.pose)) {
+        if (key === "flipAngle") {
+          p.pose.flipAngle = p.flipTimer > 0 ? target.flipAngle : 0;
+        } else {
+          p.pose[key] = lerp(p.pose[key], target[key], alpha);
         }
       }
     }
@@ -1384,7 +1615,15 @@
         p.dashTime -= dt;
         p.vx = p.dashDir * p.dashSpeed;
         p.vy = 0;
-        this.afterimages.push({ x: p.x, y: p.y, facing: p.facing, life: 0.24, maxLife: 0.24, c: this.combo >= 6 ? "#e879f9" : "#22d3ee" });
+        this.afterimages.push({
+          x: p.x,
+          y: p.y,
+          facing: p.facing,
+          pose: { ...p.pose },
+          life: 0.26,
+          maxLife: 0.26,
+          c: this.combo >= 6 ? "#e879f9" : "#22d3ee",
+        });
 
         const dashBox = { x: p.x - 10, y: p.y - 6, w: p.w + 20, h: p.h + 12 };
         for (const e of this.enemies) {
@@ -1430,15 +1669,21 @@
           p.onGround = false;
           p.coyote = 0;
           p.jumpsLeft = 1;
+          p.squashX = 0.86;
+          p.squashY = 1.18;
           this.jumpBuf = 0;
           this.sfx.jump(false);
-          this.burst(p.x + p.w * 0.5, p.y + p.h, 6, "#22d3ee", 110, 0.25, 2.5);
+          this.burst(p.x + p.w * 0.5, p.y + p.h, 8, "#22d3ee", 130, 0.28, 2.6);
         } else if (p.jumpsLeft > 0) {
           p.vy = -660;
           p.jumpsLeft -= 1;
+          p.flipTimer = p.flipDuration;
+          p.squashX = 0.9;
+          p.squashY = 1.12;
           this.jumpBuf = 0;
           this.sfx.jump(true);
-          this.spawnRing(p.x + p.w * 0.5, p.y + p.h, 8, 42, "#c084fc", 0.26, 2.5);
+          this.spawnRing(p.x + p.w * 0.5, p.y + p.h, 8, 46, "#c084fc", 0.28, 2.8);
+          this.burst(p.x + p.w * 0.5, p.y + p.h, 8, "#e879f9", 150, 0.26, 2.4);
         }
       }
       // Short-hop cut when releasing jump early
@@ -1492,7 +1737,17 @@
         }
       }
 
-      if (Math.abs(p.vx) > 25 && p.onGround) p.anim += dt * Math.abs(p.vx) * 0.032;
+      // Landing squash & dust burst
+      if (p.onGround && !p.wasOnGround) {
+        p.squashX = 1.18;
+        p.squashY = 0.82;
+        p.flipTimer = 0;
+        this.burst(p.x + p.w * 0.5, p.y + p.h - 2, 7, "#22d3ee", 105, 0.22, 2.2);
+      }
+      p.wasOnGround = p.onGround;
+
+      if (Math.abs(p.vx) > 25 && p.onGround) p.anim += dt * Math.abs(p.vx) * 0.036;
+      this.updatePlayerAnimation(dt);
       this.updateCape(dt);
 
       // Camera smooth tracking
@@ -2232,11 +2487,22 @@
 
     drawAfterimages() {
       for (const a of this.afterimages) {
+        const t = a.life / a.maxLife;
         ctx.save();
-        ctx.globalAlpha = (a.life / a.maxLife) * 0.48;
-        ctx.fillStyle = a.c;
-        if (a.boss) ctx.fillRect(a.x, a.y, 68, 92);
-        else ctx.fillRect(a.x + 2, a.y + 4, 26, 46);
+        if (a.boss) {
+          ctx.globalAlpha = t * 0.45;
+          ctx.fillStyle = a.c;
+          ctx.fillRect(a.x, a.y, 68, 92);
+        } else if (a.pose) {
+          ctx.translate(a.x + 15, a.y + 52);
+          ctx.scale(a.facing, 1);
+          ctx.globalAlpha = t * 0.56;
+          this.drawNinjaFigure(a.pose, { ghost: true, ghostColor: a.c, hitFlash: false });
+        } else {
+          ctx.globalAlpha = t * 0.45;
+          ctx.fillStyle = a.c;
+          ctx.fillRect(a.x + 2, a.y + 4, 26, 46);
+        }
         ctx.restore();
       }
     }
@@ -2420,83 +2686,375 @@
       ctx.restore();
     }
 
+    drawNinjaRibbon(nodes, baseWidth, colorCore, colorEdge) {
+      if (!nodes || nodes.length < 2) return;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let i = 0; i < nodes.length - 1; i++) {
+        const t = 1 - i / nodes.length;
+        // Soft neon outer aura
+        ctx.strokeStyle = colorEdge;
+        ctx.globalAlpha = 0.55 * t + 0.15;
+        ctx.lineWidth = baseWidth * t + 3.5;
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[i + 1].x, nodes[i + 1].y);
+        ctx.stroke();
+
+        // Crisp core ribbon
+        ctx.strokeStyle = colorCore;
+        ctx.globalAlpha = 0.9 * t + 0.1;
+        ctx.lineWidth = Math.max(1.5, baseWidth * t);
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[i + 1].x, nodes[i + 1].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawNinjaFigure(pose, opts = {}) {
+      const ghost = !!opts.ghost;
+      const hitFlash = !!opts.hitFlash;
+      const accent = ghost ? opts.ghostColor : "#22d3ee";
+      const accentAlt = ghost ? opts.ghostColor : "#c084fc";
+      const armorDark = ghost ? opts.ghostColor : hitFlash ? "#fda4af" : "#120d26";
+      const armorMid = ghost ? opts.ghostColor : hitFlash ? "#fecdd3" : "#1f193d";
+      const armorLight = ghost ? opts.ghostColor : hitFlash ? "#ffffff" : "#312863";
+
+      const drawLeg = (thighA, kneeA, isFront) => {
+        ctx.save();
+        ctx.translate(isFront ? 2 : -3, 0);
+        ctx.rotate(thighA);
+        // Thigh armor
+        ctx.fillStyle = isFront ? armorMid : armorDark;
+        ctx.beginPath();
+        ctx.moveTo(-4.5, -1);
+        ctx.lineTo(4.5, -1);
+        ctx.lineTo(3.5, 13);
+        ctx.lineTo(-3.5, 13);
+        ctx.closePath();
+        ctx.fill();
+        if (!ghost && isFront) {
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(3.5, 1);
+          ctx.lineTo(2.8, 12);
+          ctx.stroke();
+        }
+        // Knee joint & shin greave
+        ctx.translate(0, 12.5);
+        ctx.rotate(kneeA);
+        ctx.fillStyle = isFront ? armorLight : armorMid;
+        ctx.beginPath();
+        ctx.moveTo(-3.8, -1);
+        ctx.lineTo(3.8, -1);
+        ctx.lineTo(3.2, 13);
+        ctx.lineTo(-4.4, 13);
+        ctx.closePath();
+        ctx.fill();
+        // Glowing knee guard
+        if (!ghost) {
+          ctx.fillStyle = isFront ? accent : accentAlt;
+          ctx.fillRect(-1, -1.5, 4.5, 3);
+        }
+        // Cyber ninja boot
+        ctx.fillStyle = ghost ? accent : "#0b081b";
+        ctx.beginPath();
+        ctx.moveTo(-4, 11);
+        ctx.lineTo(3.5, 11);
+        ctx.lineTo(8.5, 14.5);
+        ctx.lineTo(-5, 14.5);
+        ctx.closePath();
+        ctx.fill();
+        if (!ghost) {
+          ctx.fillStyle = isFront ? accent : accentAlt;
+          ctx.fillRect(-3.5, 13, 10, 1.8);
+          // Heel thruster flare during dash
+          if (pose.dashFlare > 0.25) {
+            ctx.fillStyle = "rgba(103, 243, 255, 0.8)";
+            ctx.beginPath();
+            ctx.moveTo(-5, 12);
+            ctx.lineTo(-5 - 26 * pose.dashFlare, 13);
+            ctx.lineTo(-5, 15.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      };
+
+      const drawArm = (shoulderA, elbowA, isFront) => {
+        ctx.save();
+        ctx.translate(isFront ? 2.5 : -2.5, -17);
+        ctx.rotate(shoulderA);
+        // Upper arm
+        ctx.fillStyle = isFront ? armorMid : armorDark;
+        ctx.beginPath();
+        ctx.roundRect(-3.2, -2, 6.4, 13, 2.5);
+        ctx.fill();
+        // Forearm gauntlet
+        ctx.translate(0, 10.5);
+        ctx.rotate(elbowA);
+        ctx.fillStyle = isFront ? armorLight : armorMid;
+        ctx.beginPath();
+        ctx.moveTo(-3, -1);
+        ctx.lineTo(3, -1);
+        ctx.lineTo(2.4, 11);
+        ctx.lineTo(-2.6, 11);
+        ctx.closePath();
+        ctx.fill();
+        if (!ghost && isFront) {
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(2.5, 1);
+          ctx.lineTo(2, 10);
+          ctx.stroke();
+        }
+        // Hand grip
+        ctx.fillStyle = ghost ? accent : "#090717";
+        ctx.beginPath();
+        ctx.arc(0, 11.5, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // High-frequency neon katana on front arm
+        if (isFront) {
+          ctx.save();
+          ctx.translate(0, 11.5);
+          ctx.rotate(pose.swordAngle);
+          // Handle grip
+          if (!ghost) {
+            ctx.fillStyle = "#16122e";
+            ctx.fillRect(-10, -2, 11, 4);
+            // Glowing tsuba guard
+            ctx.fillStyle = accentAlt;
+            ctx.fillRect(0.5, -5.5, 2.8, 11);
+          }
+          // Plasma blade aura
+          ctx.strokeStyle = ghost ? accent : "rgba(34, 211, 238, 0.45)";
+          ctx.lineWidth = ghost ? 3.5 : 8;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(3, 0);
+          ctx.lineTo(44, -1.5);
+          ctx.stroke();
+          // Blade core
+          ctx.fillStyle = ghost ? accent : "#e6fbff";
+          ctx.beginPath();
+          ctx.moveTo(3, -2.4);
+          ctx.lineTo(40, -1.8);
+          ctx.lineTo(48, -0.6);
+          ctx.lineTo(39, 1.4);
+          ctx.lineTo(3, 2);
+          ctx.closePath();
+          ctx.fill();
+          if (!ghost) {
+            // Secondary violet plasma spine
+            ctx.strokeStyle = "#a855f7";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(4, 1.2);
+            ctx.lineTo(38, 0.7);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      };
+
+      // Root hip pivot sits cleanly so boots touch y = 0 in standing stance
+      ctx.save();
+      ctx.translate(0, -26 + pose.hipY);
+      if (pose.flipAngle) ctx.rotate(pose.flipAngle);
+
+      // Back leg & back arm
+      drawLeg(pose.lThigh, pose.lKnee, false);
+      ctx.save();
+      ctx.rotate(pose.torsoLean);
+      drawArm(pose.lShoulder, pose.lElbow, false);
+
+      // Back jetpack / cyber scabbard core
+      if (!ghost) {
+        ctx.fillStyle = "#110d24";
+        ctx.beginPath();
+        ctx.moveTo(-10, -18);
+        ctx.lineTo(-4, -19);
+        ctx.lineTo(-5, -3);
+        ctx.lineTo(-11, -5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = accentAlt;
+        ctx.fillRect(-10.5, -14, 2, 7);
+        // Back dash thruster burst
+        if (pose.dashFlare > 0.2) {
+          const flareLen = 28 + Math.random() * 14;
+          const grad = ctx.createLinearGradient(-10, -12, -10 - flareLen, -12);
+          grad.addColorStop(0, "rgba(103, 243, 255, 0.95)");
+          grad.addColorStop(0.5, "rgba(168, 85, 247, 0.55)");
+          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-10, -17);
+          ctx.lineTo(-10 - flareLen * pose.dashFlare, -11);
+          ctx.lineTo(-10, -5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Tapered cyber-ninja torso
+      ctx.fillStyle = armorMid;
+      ctx.beginPath();
+      ctx.moveTo(-6, 1);
+      ctx.lineTo(6.5, 1);
+      ctx.lineTo(9.5, -19);
+      ctx.lineTo(-8.5, -19);
+      ctx.closePath();
+      ctx.fill();
+      if (!ghost) {
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        // Glowing waist belt core
+        ctx.fillStyle = "#0b081b";
+        ctx.fillRect(-6.5, -2.5, 13.5, 4);
+        ctx.fillStyle = accentAlt;
+        ctx.fillRect(-1.5, -2, 5, 3);
+        // Chest reactor emblem
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(2, -14);
+        ctx.lineTo(6.5, -11.5);
+        ctx.lineTo(2, -9);
+        ctx.lineTo(-1, -11.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Shoulder pauldron
+      ctx.fillStyle = armorLight;
+      ctx.beginPath();
+      ctx.moveTo(-8, -20.5);
+      ctx.lineTo(8, -21);
+      ctx.lineTo(10, -14);
+      ctx.lineTo(-7, -15);
+      ctx.closePath();
+      ctx.fill();
+      if (!ghost) {
+        // High tech collar
+        ctx.fillStyle = accent;
+        ctx.fillRect(-5, -21.5, 11, 2.2);
+      }
+
+      // Futuristic Ninja Head & Visor
+      ctx.save();
+      ctx.translate(1, -24);
+      ctx.rotate(pose.headTilt);
+
+      // Sleek helmet shell
+      ctx.fillStyle = armorDark;
+      ctx.beginPath();
+      ctx.moveTo(-8.5, 1);
+      ctx.lineTo(-9, -7.5);
+      ctx.lineTo(-1.5, -12.5);
+      ctx.lineTo(7.5, -9.5);
+      ctx.lineTo(9.5, -2.5);
+      ctx.lineTo(6, 3);
+      ctx.lineTo(-5, 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      if (!ghost) {
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.72)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Angled cyber ear-fin / antenna
+        ctx.fillStyle = armorLight;
+        ctx.beginPath();
+        ctx.moveTo(-4, -9.5);
+        ctx.lineTo(-12.5, -16);
+        ctx.lineTo(-7.5, -6.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = accentAlt;
+        ctx.beginPath();
+        ctx.moveTo(-6, -9);
+        ctx.lineTo(-12, -15);
+        ctx.lineTo(-7.5, -7.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing razor-thin visor strip (pulses softly!)
+        const vPulse = 0.8 + Math.sin(this.time * 6) * 0.2;
+        ctx.fillStyle = `rgba(103, 243, 255, ${vPulse})`;
+        ctx.beginPath();
+        ctx.moveTo(-1, -5.8);
+        ctx.lineTo(9.2, -4.6);
+        ctx.lineTo(8.5, -1.6);
+        ctx.lineTo(-0.5, -2.6);
+        ctx.closePath();
+        ctx.fill();
+        // Visor highlight
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(1.5, -4.6, 5.5, 1.2);
+      }
+
+      ctx.restore(); // head
+      ctx.restore(); // torso lean
+
+      // Front leg & front sword arm rendered cleanly over body
+      drawLeg(pose.rThigh, pose.rKnee, true);
+      ctx.save();
+      ctx.rotate(pose.torsoLean);
+      drawArm(pose.rShoulder, pose.rElbow, true);
+      ctx.restore();
+
+      ctx.restore(); // hip root
+    }
+
     drawPlayer() {
       const p = this.player;
       const blink = p.invuln > 0 && Math.floor(this.time * 18) % 2 === 0;
 
-      // Flowing neon-purple / azure cape
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      for (let i = 0; i < p.cape.length - 1; i++) {
-        const t = 1 - i / p.cape.length;
-        ctx.strokeStyle = i < 2 ? "#7c3aed" : "#4c1d95";
-        ctx.lineWidth = 14 * t + 2;
-        ctx.beginPath();
-        ctx.moveTo(p.cape[i].x, p.cape[i].y);
-        ctx.lineTo(p.cape[i + 1].x, p.cape[i + 1].y);
-        ctx.stroke();
-      }
-      ctx.restore();
+      // Dual flowing neon energy scarf ribbons behind ninja
+      this.drawNinjaRibbon(p.cape2, 6, "#a855f7", "rgba(232, 121, 249, 0.5)");
+      this.drawNinjaRibbon(p.cape, 9, "#22d3ee", "rgba(59, 130, 246, 0.55)");
 
       ctx.save();
       ctx.translate(p.x + p.w * 0.5, p.y + p.h);
-      if (blink) ctx.globalAlpha = 0.48;
+      if (blink) ctx.globalAlpha = 0.45;
 
+      // Ground contact shadow (shrinks naturally as ninja jumps higher!)
       if (p.onGround) {
-        ctx.fillStyle = "rgba(0,0,0,0.48)";
+        ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
         ctx.beginPath();
-        ctx.ellipse(0, 0, 18, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 1, 20 * p.squashX, 5.5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Lean forward while running
-      const lean = clamp(p.vx / 480, -0.22, 0.22);
-      ctx.rotate(lean);
-      ctx.scale(p.facing, 1);
+      // Subtle dash horizontal speed streaks
+      if (p.dashTime > 0) {
+        ctx.save();
+        ctx.scale(p.facing, 1);
+        ctx.strokeStyle = "rgba(103, 243, 255, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-18, -38);
+        ctx.lineTo(-78, -38);
+        ctx.moveTo(-10, -22);
+        ctx.lineTo(-92, -22);
+        ctx.moveTo(-24, -10);
+        ctx.lineTo(-68, -10);
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      // Stride legs
-      const stride = Math.sin(p.anim) * (Math.abs(p.vx) > 30 && p.onGround ? 8 : 0);
-      ctx.fillStyle = "#17112e";
-      ctx.fillRect(-8 - stride, -18, 7, 18);
-      ctx.fillRect(1 + stride, -18, 7, 18);
-
-      // Obsidian hunter armor torso
-      ctx.fillStyle = p.hitFlash > 0 ? "#fda4af" : "#1f1840";
-      ctx.fillRect(-11, -40, 22, 24);
-      ctx.strokeStyle = "#22d3ee";
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(-11, -40, 22, 24);
-
-      // Horned shadow helm & glowing cyan visor
-      ctx.fillStyle = p.hitFlash > 0 ? "#fff" : "#0e0a24";
-      ctx.beginPath();
-      ctx.arc(0, -47, 10.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#67f3ff";
-      ctx.fillRect(2, -49, 8, 3.5);
-      // Scarf accent
-      ctx.fillStyle = "#22d3ee";
-      ctx.fillRect(-11, -39, 22, 4);
-
-      // Neon astral katana
-      ctx.save();
-      ctx.translate(6, -27);
-      ctx.rotate(-0.35 + (p.slashStep === 1 ? 0.9 : 0));
-      ctx.strokeStyle = "rgba(34, 211, 238, 0.48)";
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(-4, 0);
-      ctx.lineTo(38, 0);
-      ctx.stroke();
-      ctx.strokeStyle = "#e0f9ff";
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(-4, 0);
-      ctx.lineTo(38, 0);
-      ctx.stroke();
-      ctx.restore();
-
+      ctx.scale(p.facing * p.squashX, p.squashY);
+      this.drawNinjaFigure(p.pose, { ghost: false, hitFlash: p.hitFlash > 0 });
       ctx.restore();
     }
 
