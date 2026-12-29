@@ -376,6 +376,7 @@
       this.pickups = [];
       this.slashArcs = [];
       this.afterimages = [];
+      this.dashTrails = [];
       this.particles = [];
       this.rings = [];
       this.pillars = [];
@@ -532,6 +533,7 @@
       this.pickups = [];
       this.slashArcs = [];
       this.afterimages = [];
+      this.dashTrails = [];
       this.particles = [];
       this.rings = [];
       this.pillars = [];
@@ -1670,6 +1672,7 @@
 
       // Dash physics & swept hits
       if (p.dashTime > 0) {
+        const prevDashX = p.x;
         p.dashTime -= dt;
         p.vx = p.dashDir * p.dashSpeed;
         p.vy = 0;
@@ -1680,6 +1683,15 @@
           pose: { ...p.pose },
           life: 0.26,
           maxLife: 0.26,
+          c: this.combo >= 6 ? "#e879f9" : "#22d3ee",
+        });
+        this.dashTrails.push({
+          x1: prevDashX + p.w * 0.5,
+          y1: p.y + p.h * 0.5,
+          x2: prevDashX + p.w * 0.5 + p.dashDir * 44,
+          y2: p.y + p.h * 0.5,
+          life: 0.28,
+          maxLife: 0.28,
           c: this.combo >= 6 ? "#e879f9" : "#22d3ee",
         });
 
@@ -2191,7 +2203,7 @@
     }
 
     updateFX(dt) {
-      for (const arr of [this.particles, this.slashArcs, this.afterimages, this.rings, this.novaLines, this.popups]) {
+      for (const arr of [this.particles, this.slashArcs, this.afterimages, this.dashTrails, this.rings, this.novaLines, this.popups]) {
         for (let i = arr.length - 1; i >= 0; i--) {
           arr[i].life -= dt;
           if (arr === this.particles) {
@@ -2281,6 +2293,7 @@
       this.drawCrystals();
       this.drawPickups();
       this.drawPillars();
+      this.drawDashTrails();
       this.drawAfterimages();
       this.drawEnemies();
       this.drawBoss();
@@ -2854,6 +2867,33 @@
           ctx.fillRect(pl.x - pl.w * 0.18 * t, 0, pl.w * 0.36 * t, GROUND_Y);
         }
       }
+    }
+
+    drawDashTrails() {
+      if (this.dashTrails.length === 0) return;
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const tr of this.dashTrails) {
+        const t = tr.life / tr.maxLife;
+        // Outer glowing neon motion-blur wake
+        ctx.globalAlpha = t * 0.45;
+        ctx.strokeStyle = tr.c;
+        ctx.lineWidth = 28 * t + 4;
+        ctx.beginPath();
+        ctx.moveTo(tr.x1, tr.y1);
+        ctx.lineTo(tr.x2, tr.y2);
+        ctx.stroke();
+
+        // Inner bright plasma core
+        ctx.globalAlpha = t * 0.85;
+        ctx.strokeStyle = "#e0f9ff";
+        ctx.lineWidth = 7 * t + 1.5;
+        ctx.beginPath();
+        ctx.moveTo(tr.x1, tr.y1);
+        ctx.lineTo(tr.x2, tr.y2);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     drawAfterimages() {
