@@ -134,8 +134,10 @@
 
   const ui = {
     hud: $("hud"),
+    playerFrame: $("hud").querySelector(".player-frame"),
     zoneNumBadge: $("zoneNumBadge"),
     hpText: $("hpText"),
+    hpMeter: $("hpMeter"),
     hpFill: $("hpFill"),
     hpTrail: $("hpTrail"),
     manaMeter: $("manaMeter"),
@@ -2255,8 +2257,16 @@
     updateHUD() {
       const p = this.player;
       ui.zoneNumBadge.textContent = toRoman(this.zone);
-      ui.hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
-      ui.hpFill.style.width = `${clamp((p.hp / p.maxHp) * 100, 0, 100)}%`;
+      const currentHp = Math.ceil(p.hp);
+      const healthRatio = clamp(p.hp / p.maxHp, 0, 1);
+      ui.hpText.textContent = `${currentHp} / ${p.maxHp}`;
+      ui.hpMeter.setAttribute("aria-valuenow", String(currentHp));
+      ui.hpMeter.setAttribute("aria-valuetext", `${currentHp} of ${p.maxHp} health`);
+      ui.hpMeter.classList.toggle("is-low", healthRatio <= 0.5);
+      ui.hpMeter.classList.toggle("is-critical", healthRatio <= 0.25);
+      ui.hpMeter.classList.toggle("is-damaged", p.hitFlash > 0);
+      ui.playerFrame.classList.toggle("is-invulnerable", p.invuln > 0);
+      ui.hpFill.style.width = `${healthRatio * 100}%`;
       ui.hpTrail.style.width = `${clamp(this.hpTrail * 100, 0, 100)}%`;
 
       ui.manaText.textContent = `${Math.floor(p.mana)}%`;

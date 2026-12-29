@@ -86,6 +86,15 @@ body {
   backdrop-filter: blur(10px);
 }
 
+.player-frame.is-invulnerable {
+  border-color: rgba(103, 243, 255, 0.82);
+  animation: invulnerabilityPulse 0.24s steps(2, end) infinite;
+}
+
+@keyframes invulnerabilityPulse {
+  50% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 16px rgba(103, 243, 255, 0.6); }
+}
+
 .crest-hex {
   flex: 0 0 46px;
   height: 50px;
@@ -175,6 +184,28 @@ body {
 .meter-hp .meter-fill {
   background: linear-gradient(90deg, #0ea5e9, var(--cyan), #a5f3fc);
   box-shadow: 0 0 12px var(--cyan-glow);
+}
+
+.meter-hp.is-low .meter-fill {
+  background: linear-gradient(90deg, #e11d48, #fb7185, #fecdd3);
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+}
+
+.meter-hp.is-critical .meter-fill {
+  background: linear-gradient(90deg, #be123c, #f43f5e, #fda4af);
+  animation: criticalHealthPulse 0.75s ease-in-out infinite alternate;
+}
+
+.meter-hp.is-damaged .meter-fill {
+  animation: healthDamageFlash 0.28s ease-out;
+}
+
+@keyframes criticalHealthPulse {
+  to { filter: brightness(1.35); }
+}
+
+@keyframes healthDamageFlash {
+  50% { filter: brightness(2.2); }
 }
 
 .meter-mana .meter-fill {
