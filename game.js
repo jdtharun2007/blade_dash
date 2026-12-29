@@ -665,8 +665,8 @@
         lastSafeX: 140,
         lastSafeY: GROUND_Y - 52,
         // Stats
-        hp: 100,
-        maxHp: 100,
+        hp: 300,
+        maxHp: 300,
         mana: 20,
         manaGain: 1,
         speed: 350,
@@ -721,7 +721,7 @@
       };
     }
 
-    resetWorld(isTitle = false) {
+    setupLevelWorld(isTitle = false) {
       this.ground = [];
       this.platforms = [];
       this.props = [];
@@ -739,26 +739,14 @@
       this.novaLines = [];
       this.popups = [];
 
-      this.zone = 1;
       this.zoneStartX = 0;
       this.genX = -400;
       this.bossArenaActive = false;
+      this.bossTriggerX = null;
       this.boss = null;
       this.bossHpTrail = 1;
-      this.bossKilledCount = 0;
-
-      this.score = 0;
-      this.souls = 0;
-      this.kills = 0;
-      this.deflects = 0;
-      this.combo = 0;
-      this.maxCombo = 0;
-      this.comboTimer = 0;
-      this.dashCombo = 0;
-      this.dashComboTimer = 0;
-      this.hpTrail = 1;
-
-      this.player = this.makePlayer();
+      this.bossLockMinX = 0;
+      this.bossLockMaxX = 0;
       this.camX = 0;
       this.camY = 0;
 
@@ -774,15 +762,34 @@
       this.generateAhead(isTitle ? 2400 : 1800);
     }
 
+    resetWorld(isTitle = false) {
+      this.zone = 1;
+      this.bossKilledCount = 0;
+      this.score = 0;
+      this.souls = 0;
+      this.kills = 0;
+      this.deflects = 0;
+      this.combo = 0;
+      this.maxCombo = 0;
+      this.comboTimer = 0;
+      this.dashCombo = 0;
+      this.dashComboTimer = 0;
+      this.hpTrail = 1;
+
+      this.player = this.makePlayer();
+      this.setupLevelWorld(isTitle);
+    }
+
     // ==================== PROCEDURAL WORLD GEN ====================
 
     generateAhead(targetX) {
       while (this.genX < targetX) {
+        if (this.bossTriggerX !== null) break;
         const distInZone = this.genX - this.zoneStartX;
         const zoneDef = ZONES[(this.zone - 1) % ZONES.length];
 
         // Build Boss Sanctum arena deck at end of zone
-        if (distInZone >= ZONE_LENGTH && !this.bossArenaActive) {
+        if (this.state !== "title" && distInZone >= ZONE_LENGTH && !this.bossArenaActive) {
           const sanctumW = 1480;
           this.ground.push({ x: this.genX, y: GROUND_Y, w: sanctumW, h: 240, sanctum: true });
           // Two floating side ledges for vertical boss dodging
@@ -1469,15 +1476,46 @@
         this.bestZone = this.zone;
         writeStore(STORAGE_ZONE, this.bestZone);
       }
-      this.zoneStartX = this.player.x;
-      this.bossArenaActive = false;
-      this.bossTriggerX = null;
+      const p = this.player;
+      p.x = 140;
+      p.y = GROUND_Y - p.h;
+      p.vx = 0;
+      p.vy = 0;
+      p.facing = 1;
+      p.onGround = true;
+      p.wasOnGround = true;
+      p.coyote = 0;
+      p.jumpsLeft = 2;
+      p.dropThroughTimer = 0;
+      p.lastSafeX = p.x;
+      p.lastSafeY = p.y;
+      p.dashTime = 0;
+      p.dashDir = 1;
+      p.dashHits.clear();
+      p.dashResetDone = false;
+      p.dashAttackWindow = false;
+      p.slashStep = 0;
+      p.slashTimer = 0;
+      p.slashResetTimer = 0;
+      p.invuln = 0;
+      p.hitFlash = 0;
+      p.flipTimer = 0;
+      this.jumpBuf = 0;
+      this.slashBuf = 0;
+      this.dashBuf = 0;
+      this.prevJumpDown = false;
+      this.keys.clear();
+      this.combo = 0;
+      this.comboTimer = 0;
+      this.dashCombo = 0;
+      this.dashComboTimer = 0;
+      this.hpTrail = p.hp / p.maxHp;
       this.state = "playing";
       this.zoneStartElapsedMs = this.getRunElapsedMs();
       this.resumeRunClock();
+      this.setupLevelWorld();
       this.setTouchControlsVisible(true);
       const zDef = ZONES[(this.zone - 1) % ZONES.length];
-      this.generateAhead(this.player.x + 2000);
       this.showBanner(`LEVEL ${toRoman(this.zone)}`, zDef.name, `RELIC CLAIMED: ${r.name.toUpperCase()}`);
       this.spawnRing(this.player.x + 15, this.player.y + 26, 14, 120, "#22d3ee", 0.5, 4);
       this.updateHUD();
@@ -2434,7 +2472,7 @@
       }
 
       // World generation & boss trigger
-      if (!this.bossArenaActive && this.genX < this.camX + this.viewW + 1000) {
+      if (!this.bossArenaActive && this.bossTriggerX === null && this.genX < this.camX + this.viewW + 1000) {
         this.generateAhead(this.genX + 1600);
       }
       if (this.bossTriggerX && !this.bossArenaActive && p.x >= this.bossTriggerX) {
@@ -2809,6 +2847,7 @@
       const currentHp = Math.ceil(p.hp);
       const healthRatio = clamp(p.hp / p.maxHp, 0, 1);
       ui.hpText.textContent = `${currentHp} / ${p.maxHp}`;
+      ui.hpMeter.setAttribute("aria-valuemax", String(p.maxHp));
       ui.hpMeter.setAttribute("aria-valuenow", String(currentHp));
       ui.hpMeter.setAttribute("aria-valuetext", `${currentHp} of ${p.maxHp} health`);
       ui.hpMeter.classList.toggle("is-low", healthRatio <= 0.5);
