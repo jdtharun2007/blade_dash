@@ -790,9 +790,9 @@
         this.keys.add(code);
 
         if (this.state === "playing" && !e.repeat) {
-          if (k === " " || code === "KeyW" || code === "ArrowUp") this.jumpBuf = 0.13;
+          if (code === "KeyW" || code === "ArrowUp") this.jumpBuf = 0.13;
           else if (code === "KeyS" || code === "ArrowDown") this.player.dropThroughTimer = 0.24;
-          else if (code === "KeyJ" || code === "KeyZ") this.slashBuf = 0.14;
+          else if (k === " " || code === "KeyJ" || code === "KeyZ") this.slashBuf = 0.14;
           else if (k === "shift" || code === "KeyK" || code === "KeyX") this.dashBuf = 0.14;
           else if (code === "KeyQ" || code === "KeyE" || code === "KeyC") this.tryRiftNova();
         }
@@ -1012,6 +1012,7 @@
 
       this.sfx.slash(step);
       this.shake(isFinisher ? 5.5 : 2.6);
+      this.burst(cx, cy, isFinisher ? 7 : 4, isFinisher ? "#e879f9" : "#22d3ee", 150, 0.2, 2.2);
 
       // Deflect enemy projectiles
       for (const proj of this.projectiles) {
@@ -1655,7 +1656,7 @@
       if (this.keys.has("KeyA") || this.keys.has("ArrowLeft") || this.touch.left) move -= 1;
       if (this.keys.has("KeyD") || this.keys.has("ArrowRight") || this.touch.right) move += 1;
       const downHeld = this.keys.has("KeyS") || this.keys.has("ArrowDown");
-      const jumpDown = this.keys.has(" ") || this.keys.has("KeyW") || this.keys.has("ArrowUp");
+      const jumpDown = this.keys.has("KeyW") || this.keys.has("ArrowUp");
       if (p.dropThroughTimer > 0) p.dropThroughTimer -= dt;
 
       if (move !== 0 && p.dashTime <= 0) p.facing = move;
