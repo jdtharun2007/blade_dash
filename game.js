@@ -86,108 +86,6 @@
         haze: "rgba(79, 70, 229, 0.2)",
       },
     },
-    {
-      name: "SPIRE OF ECHOES",
-      boss: "MALAKOR, RIFT KNIGHT",
-      sub: "SCION OF OBSIDIAN",
-      gapChance: 0.46,
-      gapMin: 140,
-      gapMax: 185,
-      segmentMin: 460,
-      segmentMax: 680,
-      platformCount: 2,
-      platformWidth: [125, 185],
-      platformHeight: [122, 176],
-      platformChance: 1,
-      enemyMin: 2,
-      enemyMax: 3,
-      enemies: ["stalker", "sentinel", "acolyte"],
-      hazardChance: 0.24,
-      palette: {
-        sky: ["#100511", "#29091f", "#451027", "#651b2c", "#10050d"],
-        primary: "251, 113, 133",
-        secondary: "249, 115, 22",
-        tertiary: "244, 63, 94",
-        primaryBloom: "rgba(225, 29, 72, 0.25)",
-        secondaryBloom: "rgba(249, 115, 22, 0.2)",
-        farBuilding: "#30101f",
-        midBuilding: "#210b19",
-        ground: "#29111e",
-        platform: "#28111d",
-        danger: "#fb923c",
-        windowA: "rgba(251, 113, 133, 0.58)",
-        windowB: "rgba(251, 146, 60, 0.48)",
-        haze: "rgba(190, 24, 93, 0.19)",
-      },
-    },
-    {
-      name: "NEBULA CITADEL",
-      boss: "SERAPH OF ASH",
-      sub: "FALLING STARBORN",
-      gapChance: 0.52,
-      gapMin: 150,
-      gapMax: 190,
-      segmentMin: 440,
-      segmentMax: 660,
-      platformCount: 3,
-      platformWidth: [112, 172],
-      platformHeight: [118, 184],
-      platformChance: 1,
-      enemyMin: 2,
-      enemyMax: 4,
-      enemies: ["acolyte", "acolyte", "sentinel", "stalker"],
-      hazardChance: 0.34,
-      palette: {
-        sky: ["#021018", "#062535", "#0b3b4a", "#10545a", "#031017"],
-        primary: "45, 212, 191",
-        secondary: "56, 189, 248",
-        tertiary: "74, 222, 128",
-        primaryBloom: "rgba(20, 184, 166, 0.22)",
-        secondaryBloom: "rgba(56, 189, 248, 0.23)",
-        farBuilding: "#0b2833",
-        midBuilding: "#071c28",
-        ground: "#0e2732",
-        platform: "#0b2630",
-        danger: "#facc15",
-        windowA: "rgba(94, 234, 212, 0.56)",
-        windowB: "rgba(125, 211, 252, 0.5)",
-        haze: "rgba(13, 148, 136, 0.2)",
-      },
-    },
-    {
-      name: "ABYSSAL THRONE",
-      boss: "SOVEREIGN NULL",
-      sub: "CROWN OF THE RIFT",
-      gapChance: 0.58,
-      gapMin: 160,
-      gapMax: 200,
-      segmentMin: 420,
-      segmentMax: 640,
-      platformCount: 3,
-      platformWidth: [100, 158],
-      platformHeight: [124, 188],
-      platformChance: 1,
-      enemyMin: 3,
-      enemyMax: 4,
-      enemies: ["sentinel", "sentinel", "acolyte", "stalker"],
-      hazardChance: 0.5,
-      palette: {
-        sky: ["#08040f", "#180816", "#310b1d", "#491021", "#08040d"],
-        primary: "251, 191, 36",
-        secondary: "244, 63, 94",
-        tertiary: "251, 113, 133",
-        primaryBloom: "rgba(225, 29, 72, 0.26)",
-        secondaryBloom: "rgba(251, 191, 36, 0.19)",
-        farBuilding: "#260d19",
-        midBuilding: "#190914",
-        ground: "#211018",
-        platform: "#241019",
-        danger: "#fbbf24",
-        windowA: "rgba(251, 191, 36, 0.56)",
-        windowB: "rgba(251, 113, 133, 0.46)",
-        haze: "rgba(153, 27, 27, 0.22)",
-      },
-    },
   ];
 
   const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
@@ -349,6 +247,7 @@
     pauseScreen: $("pauseScreen"),
     levelCompleteScreen: $("levelCompleteScreen"),
     levelCompleteTitle: $("levelCompleteTitle"),
+    levelCompleteCopy: $("levelCompleteCopy"),
     levelCompleteScore: $("levelCompleteScore"),
     levelCompleteKills: $("levelCompleteKills"),
     levelCompleteCombo: $("levelCompleteCombo"),
@@ -625,7 +524,7 @@
 
       // Persistent stats
       this.bestScore = parseInt(readStore(STORAGE_BEST, "0"), 10) || 0;
-      this.bestZone = parseInt(readStore(STORAGE_ZONE, "1"), 10) || 1;
+      this.bestZone = clamp(parseInt(readStore(STORAGE_ZONE, "1"), 10) || 1, 1, ZONES.length);
 
       // Input
       this.keys = new Set();
@@ -1068,7 +967,7 @@
       ui.bossSub.textContent = zDef.sub;
       ui.bossHud.classList.remove("hidden");
       ui.zoneBossPin.classList.add("active");
-      this.showBanner(`ZONE ${toRoman(this.zone)}`, zDef.boss, zDef.sub);
+      this.showBanner(`LEVEL ${toRoman(this.zone)}`, zDef.boss, zDef.sub);
       this.sfx.bossSpawn();
       this.shake(12);
       this.spawnRing(cx, GROUND_Y - 150, 20, 190, "#e879f9", 0.65, 5);
@@ -1378,7 +1277,7 @@
       ui.hud.classList.remove("hidden");
       this.setTouchControlsVisible(true);
       ui.zoneBossPin.classList.remove("active");
-      this.showBanner("ZONE I", ZONES[0].name, "SLASH · DASH TO RESET · Q FOR NOVA");
+      this.showBanner("LEVEL I", ZONES[0].name, `DEFEAT ${ZONES[0].boss} TO CLEAR THIS LEVEL`);
       this.updateHUD();
     }
 
@@ -1492,6 +1391,8 @@
       this.state = "levelcomplete";
       this.setTouchControlsVisible(false);
       ui.levelCompleteTitle.textContent = `LEVEL ${toRoman(this.zone)} COMPLETE`;
+      ui.levelCompleteCopy.textContent =
+        `${ZONES[this.zone - 1].boss} defeated. Choose a relic to enter Level II.`;
       ui.levelCompleteScore.textContent = this.score.toLocaleString();
       ui.levelCompleteKills.textContent = String(this.kills);
       ui.levelCompleteCombo.textContent = String(this.maxCombo);
@@ -1577,7 +1478,7 @@
       this.setTouchControlsVisible(true);
       const zDef = ZONES[(this.zone - 1) % ZONES.length];
       this.generateAhead(this.player.x + 2000);
-      this.showBanner(`ZONE ${toRoman(this.zone)}`, zDef.name, `RELIC CLAIMED: ${r.name.toUpperCase()}`);
+      this.showBanner(`LEVEL ${toRoman(this.zone)}`, zDef.name, `RELIC CLAIMED: ${r.name.toUpperCase()}`);
       this.spawnRing(this.player.x + 15, this.player.y + 26, 14, 120, "#22d3ee", 0.5, 4);
       this.updateHUD();
     }
@@ -2940,7 +2841,10 @@
       const distM = Math.max(0, Math.floor((p.x - this.zoneStartX) / 28));
       const prog = this.bossArenaActive ? 100 : clamp(((p.x - this.zoneStartX) / ZONE_LENGTH) * 100, 0, 100);
       ui.zoneProgress.style.width = `${prog}%`;
-      ui.zoneStatus.textContent = this.bossArenaActive ? `BOSS ENCOUNTER` : `ZONE ${this.zone} · ${distM}M`;
+      const levelProgress = `LEVEL ${this.zone}/${ZONES.length}`;
+      ui.zoneStatus.textContent = this.bossArenaActive
+        ? `${levelProgress} · BOSS ENCOUNTER`
+        : `${levelProgress} · ${distM}M`;
 
       ui.scoreValue.textContent = this.score.toLocaleString();
       ui.bestValue.textContent = Math.max(this.bestScore, this.score).toLocaleString();

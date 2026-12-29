@@ -132,7 +132,7 @@
     <!-- Zone / Boss Announcement Banner -->
     <div id="banner" class="banner hidden">
       <div class="banner-line"></div>
-      <div id="bannerEyebrow" class="banner-eyebrow">ZONE I</div>
+      <div id="bannerEyebrow" class="banner-eyebrow">LEVEL I</div>
       <div id="bannerTitle" class="banner-title">SHATTERED VIADUCT</div>
       <div id="bannerSub" class="banner-sub">ADVANCE AND PURGE THE RIFT</div>
       <div class="banner-line"></div>
@@ -190,9 +190,9 @@
         <div class="title-footer">
           <div class="title-meta-row">
             <div class="meta-chip">BEST SCORE <strong id="titleBestValue">0</strong></div>
-            <div class="meta-chip">FURTHEST ZONE <strong id="titleBestZone">I</strong></div>
+            <div class="meta-chip">FURTHEST LEVEL <strong id="titleBestZone">I</strong></div>
           </div>
-          <div class="menu-run-note"><span></span> FIVE REALMS · ONE RUN</div>
+          <div class="menu-run-note"><span></span> TWO REALMS · ONE RUN</div>
         </div>
 
         <div class="controls-bar title-controls" aria-label="Quick controls">
@@ -253,7 +253,7 @@
             <div><strong>PAUSE</strong><span>Take a breath between encounters.</span></div>
           </div>
         </div>
-        <div class="objective-note"><strong>OBJECTIVE</strong> Survive five increasingly dangerous zones and defeat each Rift Warden. Collect souls, avoid hazards, and claim relics between bosses.</div>
+        <div class="objective-note"><strong>WIN CONDITION</strong> Defeat the Rift Warden to clear Level I, claim a relic, then defeat Vexra the Hollow in Level II to win.</div>
         <button id="closeInstructionsFooterBtn" class="secondary-btn dialog-back-btn" type="button">BACK TO MENU</button>
       </div>
     </section>
@@ -323,7 +323,7 @@
       <div class="modal-card compact-card completion-card">
         <div class="emblem-text">WARDEN VANQUISHED</div>
         <h2 id="levelCompleteTitle" class="modal-title victory-title">LEVEL I COMPLETE</h2>
-        <p class="victory-copy">Claim a relic to continue into the next realm.</p>
+        <p id="levelCompleteCopy" class="victory-copy">Defeat the Level I Warden, then choose a relic to enter Level II.</p>
         <div class="stats-grid completion-stats">
           <div class="stat-box">
             <span class="stat-label">TOTAL SCORE</span>
@@ -342,7 +342,7 @@
             <span id="levelCompleteTime" class="stat-val">0:00</span>
           </div>
         </div>
-        <button id="levelCompleteContinueBtn" class="primary-btn" type="button"><span>CONTINUE</span></button>
+        <button id="levelCompleteContinueBtn" class="primary-btn" type="button"><span>CHOOSE RELIC FOR LEVEL II</span></button>
         <div class="modal-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd></div>
       </div>
     </section>
@@ -362,7 +362,7 @@
       <div class="modal-card compact-card victory-card">
         <div class="emblem-text">THE RIFT IS SEALED</div>
         <h2 id="victoryTitle" class="modal-title victory-title">FINAL VICTORY</h2>
-        <p class="victory-copy">All five realms have fallen silent.</p>
+        <p class="victory-copy">Both realms have fallen silent.</p>
         <div class="stats-grid completion-stats">
           <div class="stat-box">
             <span class="stat-label">TOTAL SCORE</span>
