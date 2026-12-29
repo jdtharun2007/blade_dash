@@ -654,10 +654,9 @@
             const ex = startX + rand(120, segW - 80);
             const roll = Math.random();
             let type = "stalker";
-            if (roll > 0.74) type = "wisp";
-            else if (roll > 0.52) type = "acolyte";
-            else if (roll > 0.36 && this.zone >= 1) type = "sentinel";
-            this.spawnEnemy(type, ex, type === "wisp" || type === "acolyte" ? GROUND_Y - rand(130, 210) : GROUND_Y - 56);
+            if (roll > 0.66) type = "acolyte";
+            else if (roll > 0.36) type = "sentinel";
+            this.spawnEnemy(type, ex, type === "acolyte" ? GROUND_Y - rand(130, 200) : GROUND_Y - 56);
           }
         }
 
@@ -689,29 +688,26 @@
         dead: false,
       };
       if (type === "stalker") {
-        e.hp = e.maxHp = 48 * zScale;
+        e.hp = e.maxHp = 40 * zScale;
+        e.speed = 175;
         e.score = 120;
         e.mana = 12;
       } else if (type === "acolyte") {
         e.w = 30;
         e.h = 54;
-        e.hp = e.maxHp = 42 * zScale;
+        e.hp = e.maxHp = 55 * zScale;
+        e.speed = 95;
         e.score = 160;
         e.mana = 14;
       } else if (type === "sentinel") {
         e.w = 42;
         e.h = 68;
         e.y = GROUND_Y - 68;
-        e.hp = e.maxHp = 110 * zScale;
+        e.hp = e.maxHp = 120 * zScale;
+        e.speed = 68;
         e.armor = true;
         e.score = 260;
         e.mana = 20;
-      } else if (type === "wisp") {
-        e.w = 30;
-        e.h = 30;
-        e.hp = e.maxHp = 32 * zScale;
-        e.score = 140;
-        e.mana = 12;
       }
       this.enemies.push(e);
     }
@@ -2966,6 +2962,8 @@
         ctx.scale(e.facing, 1);
 
         if (e.type === "stalker") {
+          const walkBob = Math.abs(Math.sin(e.bob * 2.2)) * (Math.abs(e.vx) > 20 ? 3.5 : 1);
+          ctx.translate(0, -walkBob);
           ctx.fillStyle = flash ? "#fff" : "#2e1065";
           ctx.beginPath();
           ctx.moveTo(-14, 0);
@@ -2978,11 +2976,15 @@
           ctx.strokeStyle = "#c084fc";
           ctx.lineWidth = 1.8;
           ctx.stroke();
-          // Glowing eye & blade
+          // Glowing eye & animated lunge blade
           ctx.fillStyle = "#e879f9";
           ctx.fillRect(3, -40, 7, 3);
+          ctx.save();
+          ctx.translate(8, -24);
+          ctx.rotate(e.state === "telegraph" ? -0.45 : e.state === "attack" ? 0.15 : 0);
           ctx.fillStyle = e.state === "telegraph" ? "#fff" : "#22d3ee";
-          ctx.fillRect(8, -24, 26, 3.5);
+          ctx.fillRect(0, -2, 26, 3.5);
+          ctx.restore();
         } else if (e.type === "acolyte") {
           ctx.fillStyle = flash ? "#fff" : "#0e2b44";
           ctx.beginPath();
@@ -2996,11 +2998,20 @@
           ctx.strokeStyle = "#22d3ee";
           ctx.lineWidth = 2;
           ctx.stroke();
+          if (e.state === "telegraph") {
+            ctx.strokeStyle = "rgba(232, 121, 249, 0.85)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, -34, 13 + Math.sin(this.time * 18) * 3, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           ctx.fillStyle = e.state === "telegraph" ? "#e879f9" : "#67f3ff";
           ctx.beginPath();
           ctx.arc(0, -34, e.state === "telegraph" ? 7 : 4.5, 0, Math.PI * 2);
           ctx.fill();
         } else if (e.type === "sentinel") {
+          const marchBob = Math.abs(Math.sin(e.bob * 1.4)) * (Math.abs(e.vx) > 15 ? 2.5 : 0);
+          ctx.translate(0, -marchBob);
           if (e.armor) {
             ctx.strokeStyle = "rgba(168, 85, 247, 0.72)";
             ctx.lineWidth = 3;
@@ -3013,26 +3024,15 @@
           ctx.strokeStyle = e.armor ? "#a855f7" : "#22d3ee";
           ctx.lineWidth = 2.4;
           ctx.strokeRect(-18, -58, 36, 58);
-          // Horned helm
+          // Horned helm & animated greatsword cleave
           ctx.fillStyle = "#22d3ee";
           ctx.fillRect(2, -52, 10, 4);
+          ctx.save();
+          ctx.translate(14, -36);
+          ctx.rotate(e.state === "telegraph" ? -0.85 : e.state === "attack" ? 1.15 : 0);
           ctx.fillStyle = e.state === "telegraph" ? "#fff" : "#c084fc";
-          ctx.fillRect(14, -72, 6, 48);
-        } else if (e.type === "wisp") {
-          const fl = Math.sin(this.time * 18 + e.x) * 8;
-          ctx.fillStyle = flash ? "#fff" : "#6b21a8";
-          ctx.beginPath();
-          ctx.moveTo(0, -16);
-          ctx.lineTo(24, -22 + fl);
-          ctx.lineTo(10, -4);
-          ctx.lineTo(-10, -4);
-          ctx.lineTo(-24, -22 + fl);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = "#f0abfc";
-          ctx.beginPath();
-          ctx.arc(4, -14, 3.5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillRect(0, -36, 6, 48);
+          ctx.restore();
         }
 
         // HP bar if injured
