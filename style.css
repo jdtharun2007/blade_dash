@@ -250,30 +250,32 @@ body {
   color: var(--cyan);
 }
 
-.dash-cells {
-  display: flex;
-  gap: 5px;
+.meter-dash {
+  flex: 1;
+  min-width: 48px;
+  height: 8px;
+  border-color: rgba(34, 211, 238, 0.35);
 }
 
-.dash-cell {
-  width: 24px;
-  height: 7px;
-  transform: skewX(-22deg);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(34, 211, 238, 0.35);
-  overflow: hidden;
-  position: relative;
-}
-
-.dash-cell-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--blue), var(--cyan-bright));
-  box-shadow: 0 0 8px var(--cyan);
-}
-
-.dash-cell.ready .dash-cell-fill {
+.meter-dash .meter-fill {
   width: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--cyan), var(--cyan-bright));
+  box-shadow: 0 0 8px var(--cyan);
+  transition: width 0.12s linear;
+}
+
+.meter-dash.is-ready {
+  border-color: var(--cyan-bright);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.45);
+}
+
+.dash-energy-text {
+  min-width: 52px;
+  color: var(--text-soft);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .chain-tag {

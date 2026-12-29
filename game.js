@@ -7,6 +7,7 @@
   const GROUND_Y = 582;
   const GRAVITY = 1950;
   const ZONE_LENGTH = 2650;
+  const DASH_ENERGY_PER_DASH = 100;
   const STORAGE_BEST = "blade_dash_astral_best_v1";
   const STORAGE_ZONE = "blade_dash_astral_zone_v1";
   const STORAGE_MUTE = "blade_dash_astral_mute_v1";
@@ -39,8 +40,8 @@
       desc: "+1 max Dash charge and instantly refill all dashes.",
       apply: (p) => {
         p.maxDashes = Math.min(4, p.maxDashes + 1);
-        p.dashes = p.maxDashes;
-        p.dashRecharge = 0;
+        p.maxDashEnergy = p.maxDashes * DASH_ENERGY_PER_DASH;
+        p.dashEnergy = p.maxDashEnergy;
       },
     },
     {
@@ -143,7 +144,9 @@
     manaMeter: $("manaMeter"),
     manaText: $("manaText"),
     manaFill: $("manaFill"),
-    dashCells: $("dashCells"),
+    dashMeter: $("dashMeter"),
+    dashFill: $("dashFill"),
+    dashEnergyText: $("dashEnergyText"),
     chainHint: $("comboChainHint"),
     zoneName: $("zoneName"),
     zoneProgress: $("zoneProgress"),
@@ -480,9 +483,10 @@
         attackCdMult: 1,
         // Dash
         maxDashes: 2,
-        dashes: 2,
+        maxDashEnergy: 2 * DASH_ENERGY_PER_DASH,
+        dashEnergy: 2 * DASH_ENERGY_PER_DASH,
+        dashCost: DASH_ENERGY_PER_DASH,
         dashCooldown: 1.05,
-        dashRecharge: 0,
         dashSpeed: 980,
         dashTime: 0,
         dashDir: 1,
@@ -870,7 +874,6 @@
       ui.hud.classList.remove("hidden");
       ui.touchControls.classList.remove("hidden");
       ui.zoneBossPin.classList.remove("active");
-      this.buildDashCells();
       this.showBanner("ZONE I", ZONES[0].name, "SLASH · DASH TO RESET · Q FOR NOVA");
       this.updateHUD();
     }
@@ -951,7 +954,6 @@
       if (!r) return;
       r.apply(this.player);
       this.sfx.relic();
-      this.buildDashCells();
       ui.relicScreen.classList.add("hidden");
       ui.zoneBossPin.classList.remove("active");
 
@@ -1044,9 +1046,9 @@
 
     tryDash() {
       const p = this.player;
-      if (p.dashes <= 0 || p.dashTime > 0) return;
+      if (p.dashEnergy < p.dashCost || p.dashTime > 0) return;
 
-      p.dashes -= 1;
+      p.dashEnergy -= p.dashCost;
       p.dashTime = 0.17;
       p.dashDir = p.facing;
       p.dashHits.clear();
@@ -1065,8 +1067,7 @@
       const p = this.player;
       if (p.dashResetDone) return;
       p.dashResetDone = true;
-      p.dashes = Math.min(p.maxDashes, p.dashes + 1);
-      p.dashRecharge = 0;
+      p.dashEnergy = Math.min(p.maxDashEnergy, p.dashEnergy + DASH_ENERGY_PER_DASH);
       ui.chainHint.classList.remove("hidden");
       clearTimeout(this.chainTimer);
       this.chainTimer = setTimeout(() => ui.chainHint.classList.add("hidden"), 550);
@@ -1098,7 +1099,7 @@
 
       p.mana = 0;
       p.invuln = Math.max(p.invuln, 0.9);
-      p.dashes = p.maxDashes;
+      p.dashEnergy = p.maxDashEnergy;
       this.hitstop = 0.085;
       this.flashAlpha = 0.55;
       this.flashColor = "#d8b4fe";
@@ -1338,18 +1339,6 @@
     }
     addPopup(x, y, text, color = "#f3f0ff", size = 14) {
       this.popups.push({ x, y, text, color, size, life: 0.72, maxLife: 0.72 });
-    }
-
-    buildDashCells() {
-      ui.dashCells.innerHTML = "";
-      for (let i = 0; i < this.player.maxDashes; i++) {
-        const c = document.createElement("div");
-        c.className = "dash-cell";
-        const f = document.createElement("div");
-        f.className = "dash-cell-fill";
-        c.appendChild(f);
-        ui.dashCells.appendChild(c);
-      }
     }
 
     // ==================== LOOP & UPDATE ====================
@@ -1662,16 +1651,10 @@
         if (this.comboTimer <= 0) this.combo = 0;
       }
 
-      // Recharge dashes
-      if (p.dashes < p.maxDashes) {
-        p.dashRecharge += dt;
-        if (p.dashRecharge >= p.dashCooldown) {
-          p.dashRecharge = 0;
-          p.dashes += 1;
-        }
-      } else {
-        p.dashRecharge = 0;
-      }
+      p.dashEnergy = Math.min(
+        p.maxDashEnergy,
+        p.dashEnergy + (DASH_ENERGY_PER_DASH / p.dashCooldown) * dt
+      );
 
       // Horizontal & vertical input (WASD + Arrow keys + Touch)
       let move = 0;
@@ -1684,7 +1667,7 @@
       if (move !== 0 && p.dashTime <= 0) p.facing = move;
 
       // Consume buffered actions
-      if (this.dashBuf > 0 && p.dashes > 0 && p.dashTime <= 0) {
+      if (this.dashBuf > 0 && p.dashEnergy >= p.dashCost && p.dashTime <= 0) {
         this.dashBuf = 0;
         this.tryDash();
       }
@@ -2273,21 +2256,19 @@
       ui.manaFill.style.width = `${clamp(p.mana, 0, 100)}%`;
       ui.manaMeter.classList.toggle("ready", p.mana >= 100);
 
-      const cells = ui.dashCells.children;
-      if (cells.length !== p.maxDashes) this.buildDashCells();
-      for (let i = 0; i < cells.length; i++) {
-        const f = cells[i].firstElementChild;
-        if (i < p.dashes) {
-          cells[i].classList.add("ready");
-          f.style.width = "100%";
-        } else if (i === p.dashes) {
-          cells[i].classList.remove("ready");
-          f.style.width = `${clamp(1 - p.dashRecharge / p.dashCooldown, 0, 1) * 100}%`;
-        } else {
-          cells[i].classList.remove("ready");
-          f.style.width = "0%";
-        }
-      }
+      const dashEnergyRatio = clamp(p.dashEnergy / p.maxDashEnergy, 0, 1);
+      const dashReady = p.dashEnergy >= p.dashCost;
+      ui.dashFill.style.width = `${dashEnergyRatio * 100}%`;
+      ui.dashMeter.setAttribute("aria-valuemax", String(p.maxDashEnergy));
+      ui.dashMeter.setAttribute("aria-valuenow", String(Math.floor(p.dashEnergy)));
+      ui.dashMeter.setAttribute(
+        "aria-valuetext",
+        dashReady
+          ? `${Math.floor(p.dashEnergy)} of ${p.maxDashEnergy} energy, ready to dash`
+          : `${Math.floor(p.dashEnergy)} of ${p.maxDashEnergy} energy, ${Math.ceil(p.dashCost - p.dashEnergy)} more needed to dash`
+      );
+      ui.dashMeter.classList.toggle("is-ready", dashReady);
+      ui.dashEnergyText.textContent = `${Math.floor(p.dashEnergy)} / ${p.maxDashEnergy}`;
 
       const zDef = ZONES[(this.zone - 1) % ZONES.length];
       ui.zoneName.textContent = zDef.name;

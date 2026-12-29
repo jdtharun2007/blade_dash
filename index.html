@@ -40,7 +40,11 @@
 
             <div class="dash-row">
               <span class="dash-title">DASH</span>
-              <div id="dashCells" class="dash-cells" aria-label="Dash charges"></div>
+              <div id="dashMeter" class="meter meter-dash" role="progressbar" aria-label="Dash energy" aria-valuemin="0" aria-valuemax="200" aria-valuenow="200" aria-valuetext="200 of 200 energy, ready to dash">
+                <div id="dashFill" class="meter-fill"></div>
+                <div class="meter-gloss"></div>
+              </div>
+              <span id="dashEnergyText" class="dash-energy-text">200 / 200</span>
               <span id="comboChainHint" class="chain-tag hidden">RESET!</span>
             </div>
           </div>
